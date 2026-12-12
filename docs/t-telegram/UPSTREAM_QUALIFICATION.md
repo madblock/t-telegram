@@ -41,6 +41,14 @@ From `H:\TBuild`, after x64 initialization, the attempted command was `tdesktop\
 
 The old patch directory was returned to `Libraries/win64/patches` and its revision verified. The temporary copies of the old keys were placed under `H:\TBuild\legacy\6.7.5\B01-dependencies`. The prompt log is local in `out/B01/prepare-patches.log`. There was no compiler or linker failure. No application was launched or production profile inspected.
 
+## Non-elevated authorization check on December 12
+
+The host account's effective policy test returned `Allowed` for the upstream preparation script through both H: and N:. Its matching Script rule grants `Allow` to the built-in Administrators group (`S-1-5-32-544`). The ordinary host process reported a non-elevated token with that group marked `Group used for deny only`.
+
+The VS 2026 x64 prompt initialized with `-vcvars_ver=14.44`. From `H:\TBuild`, a call to `tdesktop\Telegram\build\prepare\win.bat B01-authorization-check` used an unknown stage to test entry without building. Windows returned exit code 1 before upstream argument validation. At 20:47:21 Moscow time, AppLocker **MSI and Script**, event **8007**, record **3197**, identified `H:\TBUILD\TDESKTOP\TELEGRAM\BUILD\PREPARE\WIN.BAT` as the blocked file. Continuing requires the official workflow to run under the ordinary build token.
+
+The pinned commit, completed cleanup and ignored credential preload were rechecked. Physical free space was 165.71 GiB on N: and 16.66 GiB on C:. The reusable WebView2 and D3D inputs were retained. No dependency stage or application compilation ran. B01 remains at zero application build attempts.
+
 ## Resuming B01 and handing off to Task 004
 
 1. Obtain administrator approval for the official preparation workflow and its generated stage batch files. Resume on the pinned build branch. Check physical free space, the private preload and the source/submodule manifest. Check the retained MSYS2 home and other user-controlled paths before any stage that replaces an entire directory. Keep an existing stage only when the pinned requirements support reuse. Use interactive, unforced `tdesktop\Telegram\build\prepare\win.bat` from the initialized build root, acquire the pinned patch set and let the official key checks select the stages. Keep the resolved package revisions and stage timings locally.
