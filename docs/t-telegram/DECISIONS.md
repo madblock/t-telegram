@@ -1,0 +1,22 @@
+# Accepted decisions
+
+| Subject | Decision and rationale |
+|---|---|
+| Provenance | Retain full upstream ancestry and preserve seven reviewed files on the actual clone parent. A release-tag-only snapshot would lose four genuine upstream commits and a different UI dependency pin. Keep the executable separately as a historical behavioral reference. |
+| Repository | Maintain the independent public personal repository `madblock/t-telegram`. Keep official history under `upstream`, and publish selected downstream refs to `origin`. This preserves attribution and makes future ports reviewable. |
+| Promotion | Keep the archive/tag immutable, work on `develop`, and promote to `main` after user acceptance. Initial repository establishment is the one approved setup promotion. Public binaries require separate release approval. |
+| Versioning | Version T-Telegram independently and identify its exact official base with each release. The historical tag identifies a snapshot, without assigning a downstream release number. |
+| Build and test budget | Plan one or two builds per day at most in ordinary work. Qualify upstream first to isolate upstream failures. Favor static review, incremental builds, relevant inexpensive upstream checks and manual acceptance over synthetic frameworks. |
+| Source markers | Keep T-VFX markers near meaningful custom blocks, with stable IDs for future edits. Git records exact differences. |
+| Filesystem | Remove downstream existence probes from recognition and pre-dispatch decisions. The user's experience showed these checks harm responsiveness. Use explicit gestures, lexical normalization, Shift precedence, OS dispatch and targeted confirmation. Preserve upstream protections. |
+| Trusted root | A configurable, component-bounded UNC prefix recognizes ordinary message paths at the studio. The public default is `//Server2/Files/Projects/`. Preserve original text and server entities. Deployment defaults may supply another root. |
+| Existing defaults | TT-002 changes an upstream option's declared default. The existing Experimental switch and stored preferences stay authoritative. Similar defaults may be considered later. |
+| Media | Separate gesture and video-default switches let users choose independently. Both default on. Carry the original operation through downloads and execute it once on success. |
+| Settings | Place native, persistent, application-wide controls beside Experimental under Advanced. Separate switches allow independent rollback to upstream behavior. Exclude the existing panel option. |
+| Deployment | Optional revisioned, executable-adjacent JSON supplies validated defaults and supports manual reapplication. Preserve user overrides and unspecified preferences. File contents can be private. |
+| Mentions | Highlight complete literal self-username mentions with theme-aware colors so the active account's mentions stand out while retaining normal text behavior. |
+| Private chats | Add an @ visually beside unread counts in eligible human PMs. Preserve Telegram's actual mention, notification, read and sync semantics. |
+| Distribution | Windows x64 drop-in `Telegram.exe` preserves the studio's replacement workflow. Keep automatic upstream updates disabled so they cannot replace the customized executable. No custom installer or updater is planned. |
+| Public identity | Retain upstream license, exception, copyrights and attribution. Finalize compliant name/logo, profile compatibility and binary credential policy before distribution. |
+
+The extension whitelist, ambiguous path handling, text boundaries and styling, profile fallback policy, settings storage, pending-action representation, deployment schema, signing, release number and final publication details remain open. See [requirements and milestones](REQUIREMENTS.md).

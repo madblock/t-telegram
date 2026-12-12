@@ -449,3 +449,7 @@ The `Error` template parameter defaults to `rpl::no_error`: `rpl::producer<Type,
 - Use `rpl::duplicate(producer)` to reuse a producer multiple times
 - Combined producers automatically unpack tuples in lambdas (works with `rpl::map`, `rpl::filter`, and `rpl::on_next`)
 
+
+## T-Telegram downstream work
+
+Follow [the permanent downstream development guide](docs/t-telegram/DEVELOPMENT.md) for task scope, branch permissions, explicit staging, planned build checkpoints, T-VFX markers, documentation and user acceptance. Compare this machine's audited paths and toolchain with [the legacy build record](docs/t-telegram/BUILD.md) before applying upstream build examples.

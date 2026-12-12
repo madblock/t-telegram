@@ -1,0 +1,97 @@
+# T-Telegram legacy customization inventory
+
+Task 001 · Windows x64 · 12 December 2026. This is a source inventory. Acceptance checks below are proposed, and no interactive tests were run. Paths and line numbers refer to the preserved working tree under `Telegram/SourceFiles/` unless indicated otherwise.
+
+## Baseline and scope
+
+The official release tag `v6.7.5` points to `ca3eb7dca4fbbe0ec12df8145c13157f245535e1`. The original clone was on upstream `dev` at `263ddc3bcf5fddfe9c383b757fcd14f98d95f4c5`, four commits later. Comparing the release to HEAD attributes those commits to upstream. Comparing HEAD to the working tree isolates the seven studio-edited files. All seven have the same baseline content at the tag and HEAD. The table counts five logical customizations, including one identity change. TT-005 covers a shared media-opening gesture, with a video-specific exception worth deciding separately. The updater is a build setting documented in [the audit](LEGACY_AUDIT.md).
+
+| ID | Recovered change | Current source | Future configuration |
+|---|---|---|---|
+| TT-001 | Display the downstream application name | `boxes/about_box.cpp:66`, `core/version.h:23`, `window/window_main_menu.cpp:387` | Distribution identity |
+| TT-002 | Open the emoji, sticker and GIF panel by click by default | `chat_helpers/tabbed_panel.cpp:28–34` | Existing Experimental switch |
+| TT-003 | Open or reveal a path in monospace message text | `core/click_handler_types.cpp:524–557` | Independent switch |
+| TT-004 | Add open and reveal actions for selected text containing a path | `history/history_inner_widget.cpp:3150–3171` | Independent switch |
+| TT-005 | Override the media viewer with Ctrl or reveal media with Shift | `window/window_session_controller.cpp:3204–3244,3283–3321` | Switch for media gestures. Decide separately on video default |
+
+All five changes are confirmed by the upstream diff. Their inferred purposes are to identify the build, avoid hover activation, and shorten studio file navigation respectively. Actual shell results depend on the machine, permissions and installed associations.
+
+## TT-001 · Application name
+
+`AboutBox` changes the box title, `MainMenu::MainMenu` changes the linked footer label, and `AppName` changes the shared display name from “Telegram Desktop” to “T-Telegram Desktop”. All three edits lack markers. The footer still points to the official website. About still calls `currentVersionText()`. The numeric and printable versions, `AppFile`, Windows `AppId`, legacy migration name and executable resources have no studio edit. The current build has no independent downstream version.
+
+The shared constant also feeds the Windows tray tooltip, notifications, media controls, default downloads folder for ordinary accounts (`core/file_utilities.cpp:168`) and the Windows roaming application-data fallback (`platform/win/specific_win.cpp:236–245`). Windows startup first checks portable/custom working-directory conditions and can use the executable directory when writable (`logs.cpp:353–375`). Replacing the binary in place can therefore preserve the active profile, as reported by the studio. A different working directory can select different data. No edited profile serializer or session migration was found.
+
+**Port and verify.** Decide on a stable data-directory policy before further renaming. With disposable profiles, check a writable portable installation, the application-data fallback, downloads, tray, About, footer link and version resource. Accept the display identity separately from profile selection. No user switch.
+
+## TT-002 · Click-only panel by default
+
+The `// T-VFX` line precedes the single added initializer `.defaultValue = true` on `TabbedPanelShowOnClick`. Upstream's toggle defaults to false. With the new default, `TabbedPanel::eventFilter` at line 488 skips hover enter/leave handling. `ShowPanelOnClick()` at line 40 also feeds `history/history_widget.cpp:2958,3051` and `inline_bots/bot_attach_web_view.cpp:2831`. Clicking still opens the panel. This changes the default of an existing option, with no added checkbox, storage format or forced value on startup.
+
+**Port and verify.** The option key is `tabbed-panel-show-on-click`, exposed by `settings/settings_experimental.cpp:207`. Reconcile that control with the requested settings page so two controls cannot disagree. Check hover and click in chat and in the attachment web view with a fresh test profile, explicitly switch the option off, then restart and verify the saved choice.
+
+## TT-003 · Monospace path gestures
+
+`core/ui_integration.cpp:382–385` creates `MonospaceClickHandler` for parsed Code and Pre entities. Its `onClick` accepts left and middle buttons. At line 531, “T-VFX Open file or folder if Ctrl is pressed, Shift for Explore” introduces a synchronous `QFileInfo(_text).exists()` check, even on an ordinary click. The first matching modifier returns early. The fallback shows the copied-text toast when a window is available and copies trimmed text. Path testing uses the original untrimmed text.
+
+| Left or middle click | Upstream | Existing file or directory | Missing target |
+|---|---|---|---|
+| Ordinary | Copy | Copy | Copy |
+| Ctrl | Copy | “Opening …” and shell open | Copy |
+| Shift | Copy | “Locating …” and Explorer reveal | Copy |
+| Ctrl+Shift | Copy | Shell open, Ctrl wins | Copy |
+
+Toast display requires a session window. Dispatch does not. No plain-text linkification, project lookup, substring extraction, quote stripping or drive mapping was added. Windows paths with drive letters and UNC names can work when Qt resolves the complete text. Relative paths can also match against the process working directory. Opening a directory invokes its shell association. Revealing it requests selection of the directory itself.
+
+**Port and verify.** Use a harmless file with spaces, a directory, a missing path and an authorized test share. Exercise both buttons and each modifier in inline and multiline code, then repeat with surrounding text or whitespace. Check clipboard preservation on open/reveal and ordinary copying when disabled. See the shared path concerns below.
+
+## TT-004 · Context menu for selected paths
+
+In `HistoryInner::showContextMenu`, “T-VFX Open file or folder, Explore” at line 3161 adds two actions after the existing copy action. The pointer must be on the selection, selected text must be nonempty and copying must be permitted. The entire `getSelectedText().expanded` value must resolve via `QFileInfo::exists()`. Each action captures the file info and uses its absolute path. “Open a File” can also open a directory. “Show in Folder” requests Explorer selection. Neither action tests keyboard modifiers. Upstream offers the existing selection actions without these two additions. A nonexistent target leaves the ordinary menu.
+
+**Port and verify.** Keep the copy-restriction gate and the distinction between expanded selection and rendered text. The English labels and TT-003 toast text are literals. Test exact and partial selections in ordinary messages, paths with spaces, directories, missing paths, copy-restricted content, and opening a menu outside the selection. Check both actions with a benign target. Disabling the feature should remove both entries.
+
+### Shared filesystem behavior and boundaries
+
+TT-003 and TT-004 have no studio-root constant, prefix restriction or translation stage. `//Server2/Files/Projects/` can participate as an ordinary accessible UNC path. No application-source match for the host, historical `runSelectedPath` or “Open in Explorer” was found. The URL confirmation dialog near `core/click_handler_types.cpp:310` contains upstream copy actions. Exact case-sensitive ASCII/UTF-16LE checks of the executable likewise found neither the host spelling supplied nor that menu label. A configurable root is approved future scope. Its intended transformation still needs examples of input and expected output.
+
+`core/file_utilities.cpp:150–162` dispatches both operations. Windows `platform/win/file_utilities_win.cpp:296` passes the native path as the ShellExecute open target. `Telegram/lib_base/base/platform/win/base_file_utilities_win.cpp:57` uses shell item selection, with an Explorer `/select,` argument fallback. No custom command interpreter appears in the edits. Opening an existing target can still activate an executable, shortcut or registered application. These calls omit the attachment resolver's extension, executable and IP-revealing-path checks in `data/data_document_resolver.cpp:75`. A menu opening or simple code click can probe a network share before the user chooses to open anything, with latency, network contact and possible authentication consequences. A successful existence test does not guarantee later access or the same target at activation. Review trust boundaries and confirmation policy before public distribution.
+
+## TT-005 · Media opening, reveal and video default
+
+`Window::SessionController::openPhotoExternal` is used by message and peer-photo overloads at lines 3257 and 3277. `openDocument` changes only the `showInMediaView` branch, after story routing, excluding themes from external routing. Other documents continue to `Data::ResolveDocument`. The modifier header at line 128 supports both changes. Markers at 3207, 3216, 3233, 3293, 3300, 3313 and 3317 describe the Ctrl/Shift branches. The live test uses positive Ctrl for ordinary media. It inverts Ctrl only for `isVideoFile() || isGifv()`.
+
+For an immediately usable file with the upstream Experimental `external-media-viewer` **off**, the following are the results. “Internal” means the normal Telegram media view.
+
+| Click | Upstream eligible photo/document | T-Telegram photo | T-Telegram eligible non-video document | T-Telegram video/GIFV |
+|---|---|---|---|---|
+| Ordinary | Internal | Internal | Internal | External open |
+| Ctrl | Internal | External open | External open | Internal |
+| Shift | Internal | Reveal | Reveal | Reveal |
+| Ctrl+Shift | Internal | Reveal | Reveal | Reveal |
+
+With the upstream option **on**, upstream opens eligible media externally for every combination. T-Telegram opens externally for ordinary and Ctrl clicks, and reveals on either Shift combination. Shift wins here, unlike TT-003. The inversion is based on the document predicates, so a filename or colloquial “GIF” label alone does not establish routing.
+
+**Download state matters.** A photo with a stored location dispatches immediately. A loaded photo without one takes the upstream JPEG save path, records the location on success, then dispatches. Failed save consumes the request. An unloaded photo queues a download. Its completion at lines 1681–1689 saves and opens externally even after Shift. A document without a filepath invokes `DocumentSaveClickHandler::Save(ToFile)`. Only a document already loaded in media cache has its ID queued here. The completion at 1671–1678 launches when a filepath appears. A fresh uncached document has no guaranteed post-save open from this branch. No pending record stores the original Shift intent.
+
+**Port and verify.** Check all four gestures with the external-viewer option off and on, using a local photo, ordinary viewable document, video and GIFV. Repeat Shift for a loaded photo without a location, an unloaded photo, a cache-only document, a fresh download and a cancelled save. Verify themes, stories and non-viewer documents retain their routing. Confirm whether video external-by-default should be separately switchable and whether Shift should survive a pending download. The upstream option, playback state and save callbacks are port-sensitive. Preserve the difference between shell launching already downloaded media and the ordinary document resolver's warnings.
+
+## Reconciled leads and open decisions
+
+Of the eight named files, only `info/profile/info_profile_actions.cpp` has no meaningful downstream difference. No additional application file was edited relative to clone HEAD. The checkbox style and toggled signal are insufficient evidence of a separate legacy setting. Branding is the only entirely unmarked customization. Added include, condition and formatting changes belong to TT-005, including trailing whitespace at 3299 and 3316. Dependency checkout differences and the official post-tag changes are enumerated in the audit.
+
+Before feature porting, obtain representative studio-root mappings, choose how to handle untrusted paths, settle Shift-after-download and video defaults, and specify supported profile layouts. The exact source-to-binary relationship and any lost experiments remain unproven. The existing binary is the studio's behavioral reference.
+
+## Task 002 disposition
+
+The accepted historical source is `0e036887dad312a06e3f5413b17d52a5845d044e`, tagged `tt-legacy-6.7.5`. The evidence and questions above describe Task 001. The following decisions govern the future port.
+
+| ID | Approved change or disposition |
+|---|---|
+| TT-001 | Keep the drop-in filename. Separate display identity and profile selection where practical. Final public identity, logo and fallback policy are deferred. |
+| TT-002 | Retain the enabled option default and its existing Experimental switch. Honor saved choices and omit a duplicate T-VFX control. |
+| TT-003 | Copy immediately on ordinary click. Recognize paths lexically, without existence probes. Shift wins over Ctrl. |
+| TT-004 | Use **Open** and **Show in Folder** for eligible selected files and directories. Retain the copying gate and construct menus without network access. |
+| TT-005 | Enable separate media-gesture and video-default switches by default. Preserve Shift reveal across successful downloads, dispatch once and discard failed or cancelled actions. Choose the mechanism after inspecting target upstream code. |
+
+Automatic recognition of the configurable studio root in ordinary text is a future feature. The root identifies trusted paths and has no drive-mapping role. The shared safety policy, examples, deferred design choices and separate settings, appearance and deployment milestones are in [REQUIREMENTS.md](REQUIREMENTS.md).
