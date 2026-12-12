@@ -70,3 +70,8 @@ settings.local.json
 
 # Generated changelog page (built by CI, deployed to GitHub Pages)
 /docs/changelog/
+
+# T-Telegram private deployment, local build inputs and portable session data
+t-telegram.defaults.json
+/.t-telegram-local/
+/tdata/
