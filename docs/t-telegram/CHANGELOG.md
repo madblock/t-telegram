@@ -1,5 +1,10 @@
 # Changelog
 
+## Task 003 · B01 source acquisition
+
+- Pinned official Telegram Desktop 7.5.3 and transitioned the build checkout to its recursive source revisions. Verified the legacy archive and executable.
+- Windows AppLocker blocked dependency preparation before the first stage. B01 remains open with zero application build attempts. [Qualification record](UPSTREAM_QUALIFICATION.md)
+
 ## Repository establishment
 
 - Preserved the five recovered customizations across seven source files on upstream `dev` at `263ddc3bcf5fddfe9c383b757fcd14f98d95f4c5`, four commits after `v6.7.5`.

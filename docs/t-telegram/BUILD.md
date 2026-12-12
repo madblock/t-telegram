@@ -1,4 +1,8 @@
-# Legacy Windows x64 build
+# Windows x64 builds
+
+The pinned 7.5.3 source is available locally. B01 is blocked at Windows dependency preparation by AppLocker. The existing solution and executable are still legacy outputs. [B01 upstream qualification and resumption](UPSTREAM_QUALIFICATION.md)
+
+## Legacy Windows x64 build
 
 This is the environment behind the Task 001 audit. These details document the historical 6.7.5 family. Qualifying another upstream version requires a separate build checkpoint.
 
@@ -11,7 +15,7 @@ This is the environment behind the Task 001 audit. These details document the hi
 | Configuration | Multi-config generator. Release used `/O2 /Ob2 /DNDEBUG` and the multithreaded static CRT. Packaged dependencies and API test mode were off. Special target was empty. |
 | Reference | `out/Release/Telegram.exe`, AMD64, version 6.7.5.0, unsigned, 208,220,160 bytes. Preserved at `H:\TBuild\legacy\6.7.5\Telegram.exe`. SHA-256 `9A2CFEB9DE9F86EA3D298CE616CAAF1A588D17DDAE2C85458DE327402F1E58A0`. |
 
-## Historical procedure
+### Historical procedure
 
 The studio used a recursive upstream clone and prepared dependencies from the build root. The matching upstream procedure initializes the VS 18 Community x64 Native Tools environment using `vcvars64.bat -vcvars_ver=14.44` and runs `tdesktop\Telegram\build\prepare\win.bat` from the build root. It runs `configure.bat x64` from `tdesktop\Telegram` with private CMake definitions for `TDESKTOP_API_ID` and `TDESKTOP_API_HASH`, then builds the Telegram target in the generated solution. This reconstruction combines the user-reported procedure with cache, project and binary evidence. The exact command transcript and complete compiler inputs are unavailable. [Upstream instructions at this checkout](../building-win.md)
 
