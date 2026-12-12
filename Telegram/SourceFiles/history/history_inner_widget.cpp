@@ -3157,6 +3157,18 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 						: tr::lng_context_copy_selected(tr::now)),
 					[=] { copySelectedText(); },
 					&st::menuIconCopy);
+
+				// T-VFX Open file or folder, Explore
+				QFileInfo info(selectedText.expanded);
+				if (info.exists()) {
+					_menu->addAction("Open a File",
+						[=] { File::Launch(info.absoluteFilePath()); },
+						&st::menuIconLeave);
+					_menu->addAction("Show in Folder",
+						[=] { File::ShowInFolder(info.absoluteFilePath()); },
+						&st::menuIconShowInFolder);
+				}
+
 			}
 			if (item && !Ui::SkipTranslate(selectedText.rich)) {
 				const auto peer = item->history()->peer;

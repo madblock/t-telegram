@@ -527,6 +527,28 @@ void MonospaceClickHandler::onClick(ClickContext context) const {
 		return;
 	}
 	const auto my = context.other.value<ClickHandlerContext>();
+
+	// T-VFX Open file or folder if Ctrl is pressed, Shift for Explore
+	QFileInfo info(_text);
+	if (info.exists()) {
+		if (base::IsCtrlPressed()) {
+			const auto toastText = QString("Opening %1").arg(info.absoluteFilePath());
+			if (const auto controller = my.sessionWindow.get()) {
+				controller->showToast(toastText);
+			}
+			File::Launch(info.absoluteFilePath());
+			return;
+		}
+		if (base::IsShiftPressed()) {
+			const auto toastText = QString("Locating %1").arg(info.absoluteFilePath());
+			if (const auto controller = my.sessionWindow.get()) {
+				controller->showToast(toastText);
+			}
+			File::ShowInFolder(info.absoluteFilePath());
+			return;
+		}
+	}
+
 	if (const auto controller = my.sessionWindow.get()) {
 		controller->showToast(tr::lng_text_copied(tr::now));
 	}

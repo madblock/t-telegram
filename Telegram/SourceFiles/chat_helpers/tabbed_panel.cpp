@@ -29,6 +29,8 @@ base::options::toggle TabbedPanelShowOnClick({
 	.id = kOptionTabbedPanelShowOnClick,
 	.name = "Show tabbed panel by click",
 	.description = "Show Emoji / Stickers / GIFs panel only after a click.",
+	// T-VFX
+	.defaultValue = true,
 });
 
 } // namespace

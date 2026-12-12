@@ -125,6 +125,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_dialogs.h"
 #include "styles/style_layers.h" // st::boxLabel
 
+#include "base/qt/qt_key_modifiers.h"
+
 namespace Window {
 namespace {
 
@@ -3202,13 +3204,20 @@ void SessionController::hideLayer(anim::type animated) {
 bool SessionController::openPhotoExternal(
 		not_null<PhotoData*> photo,
 		Data::FileOrigin origin) {
-	if (!OptionExternalMediaViewer.value()) {
+	// T-VFX Ctrl for external Shift for locate
+	const auto shiftPressed = base::IsShiftPressed();
+	const auto ctrlPressed = base::IsCtrlPressed();
+	if (!OptionExternalMediaViewer.value() && !ctrlPressed && !shiftPressed) {
 		return false;
 	}
 	const auto media = photo->createMediaView();
 	const auto existing = photo->location(true).name();
 	if (!existing.isEmpty()) {
-		File::Launch(existing);
+		// T-VFX Shift for locate
+		if (shiftPressed)
+			File::ShowInFolder(existing);
+		else
+			File::Launch(existing);
 		return true;
 	}
 	const auto filepath = FileNameForSave(
@@ -3221,7 +3230,11 @@ bool SessionController::openPhotoExternal(
 	if (media->loaded()) {
 		if (media->saveToFile(filepath)) {
 			photo->setLocation(Core::FileLocation(filepath));
-			File::Launch(filepath);
+			// T-VFX Shift for locate
+			if (shiftPressed)
+				File::ShowInFolder(filepath);
+			else
+				File::Launch(filepath);
 		}
 		return true;
 	}
@@ -3277,7 +3290,15 @@ void SessionController::openDocument(
 	if (openSharedStory(item) || openFakeItemStory(message.id, stories)) {
 		return;
 	} else if (showInMediaView) {
-		if (OptionExternalMediaViewer.value() && !document->isTheme()) {
+		// T-VFX Ctrl for external Shift for locate
+		const auto shiftPressed = base::IsShiftPressed();
+		auto ctrlPressed = base::IsCtrlPressed();
+		if (document->isVideoFile() || document->isGifv())
+			ctrlPressed = !ctrlPressed; // invert Ctrl for Video and Gif
+		if ((OptionExternalMediaViewer.value() || shiftPressed || ctrlPressed )
+			&& !document->isTheme()) 
+		// T-VFX end
+		{
 			const auto filepath = document->filepath();
 			if (filepath.isEmpty()) {
 				if (document->loadedInMediaCache()) {
@@ -3289,7 +3310,12 @@ void SessionController::openDocument(
 					DocumentSaveClickHandler::Mode::ToFile);
 				return;
 			}
-			File::Launch(filepath);
+			// T-VFX Shift for locate
+			if (shiftPressed)
+				File::ShowInFolder(filepath);
+			else 
+			// T-VFX end
+				File::Launch(filepath);
 			return;
 		}
 		using namespace Media::View;
