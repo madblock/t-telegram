@@ -6,9 +6,9 @@ T-Telegram targets Windows x64 workstations in VFX and postproduction. The histo
 
 | Milestone | Outcome |
 |---|---|
-| Task 003 | Identify the latest stable official release at execution time, pin its tag, SHA and recursive dependencies, assess library/toolchain compatibility and qualify a pristine upstream build. Keep the legacy environment available. |
+| Task 003 | Identify the latest stable official release at execution time, pin its tag, SHA and recursive dependencies, assess library/toolchain compatibility and qualify a pristine upstream build. Retain the immutable historical source and documentation. Reclaim obsolete local build material after verifying credentials, active dependencies and profile exclusions. |
 | Task 004 | Port the approved legacy behavior to that qualified baseline and build the restored downstream executable. |
-| Task 005 | Obtain user acceptance of the restored functionality against the reference and the intentional changes below. |
+| Task 005 | Obtain user acceptance of the restored functionality against the documented legacy behavior and the intentional changes below. |
 | Subsequent tasks | Add the native settings page, ordinary-text studio path recognition, mention highlighting, PM indicators and deployment defaults. Group implementation checkpoints to fit the build budget. |
 | Distribution | Obtain final acceptance, settle branding, licensing, credential handling and packaging, then publish an accepted executable through GitHub Releases. |
 

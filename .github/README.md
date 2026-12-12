@@ -2,7 +2,7 @@
 
 Unofficial Windows x64 customization of Telegram Desktop for VFX and postproduction workflows.
 
-**Project status.** This repository preserves the historical studio implementation and prepares for an upstream upgrade. Qualification of a newer pristine Telegram Desktop build, the downstream port and user acceptance are upcoming milestones.
+**Project status.** The studio source is archived. Official Telegram Desktop 7.5.3 is pinned for Windows x64 qualification. Dependency preparation is awaiting AppLocker authorization.
 
 ## Historical source
 
@@ -16,7 +16,7 @@ The original clone used upstream `dev` at `263ddc3bcf5fddfe9c383b757fcd14f98d95f
 | TT-004 | Adds open and reveal actions to selected text resolving to a path. |
 | TT-005 | Adds media opening and reveal shortcuts and opens video/GIFV externally by default. |
 
-The intended distribution is a drop-in `Telegram.exe` with official automatic updates disabled. The reference executable is kept privately. Final branding, logo, downstream version and binary distribution details await release review.
+The intended distribution is a drop-in `Telegram.exe` with official automatic updates disabled. The historical executable is documented by its version and SHA-256. Final branding, logo, downstream version and binary distribution details await release review.
 
 ## Planned work
 

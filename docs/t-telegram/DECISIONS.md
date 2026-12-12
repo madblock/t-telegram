@@ -2,7 +2,7 @@
 
 | Subject | Decision and rationale |
 |---|---|
-| Provenance | Retain full upstream ancestry and preserve seven reviewed files on the actual clone parent. A release-tag-only snapshot would lose four genuine upstream commits and a different UI dependency pin. Keep the executable separately as a historical behavioral reference. |
+| Provenance | Retain full upstream ancestry and preserve seven reviewed files on the actual clone parent. A release-tag-only snapshot would lose four genuine upstream commits and a different UI dependency pin. Keep the recorded executable metadata and digest. The immutable Git snapshot and documentation satisfy the historical recovery requirement. Legacy binaries and build environments are disposable. |
 | Repository | Maintain the independent public personal repository `madblock/t-telegram`. Keep official history under `upstream`, and publish selected downstream refs to `origin`. This preserves attribution and makes future ports reviewable. |
 | Promotion | Keep the archive/tag immutable, work on `develop`, and promote to `main` after user acceptance. Initial repository establishment is the one approved setup promotion. Public binaries require separate release approval. |
 | Versioning | Version T-Telegram independently and identify its exact official base with each release. The historical tag identifies a snapshot, without assigning a downstream release number. |

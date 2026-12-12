@@ -1,6 +1,6 @@
 # Downstream development
 
-Use `H:\TBuild\tdesktop` for development and build entry points. Git reports the same checkout at `N:\TBuild\tdesktop`. The output and prepared dependencies share N: capacity. Preserve the alias, directory layout and incremental build material. See [the legacy environment](BUILD.md) and [repository-wide coding guidance](../../AGENTS.md).
+Use `H:\TBuild\tdesktop` for development and build entry points. Git reports the same checkout at `N:\TBuild\tdesktop`. The output and prepared dependencies share N: capacity. Preserve the alias, directory layout and incremental artifacts that the selected build can use. See [the legacy environment](BUILD.md) and [repository-wide coding guidance](../../AGENTS.md).
 
 ## Working on an approved task
 
@@ -21,13 +21,19 @@ During an approved task the agent may inspect Git state and history, fetch relev
 | `develop` | Active downstream implementation and documentation. |
 | `main` | Accepted downstream baseline. Task 002 authorizes initial documentation/setup only. Subsequent promotion requires user acceptance. |
 
-Retain upstream ancestry. Never force-push, rewrite the archive, perform destructive cleanup, include unrelated paths through blanket staging, or publish a release without authorization. Push only named refs. Exclude real deployment settings, API/proxy credentials, profile/session data, caches and generated artifacts. Review each outgoing diff. A source publication check and a binary distribution review are separate gates.
+Retain upstream ancestry. Never force-push, rewrite the archive, perform destructive Git cleanup, discard unreviewed working changes, include unrelated paths through blanket staging, or publish a release without authorization. Push only named refs. Exclude real deployment settings, API/proxy credentials, profile/session data, caches and generated artifacts. Review each outgoing diff. A source publication check and a binary distribution review are separate gates.
+
+## Legacy preservation and cleanup
+
+The immutable 6.7.5 commit, archive branch, annotated tag and project records are the historical baseline. The seven source blobs are sufficient for recovery. The legacy executable, dependency tree and generated build environment may be retired.
+
+Before cleanup, verify the archived blobs, validate the private credential preload independently of the old cache and compare packages with the pinned release recipes. Inventory measured sizes and check file locks. Select individual build paths under the physical N: root. Exclude runtime directories, logs, user settings, MSYS homes and Git history. Check downloaded dependency checkouts for local changes before retiring their contents. Preserve reusable packages and active incremental artifacts. Record the eligible bytes, actual volume delta and exceptions. [B01 inventory](UPSTREAM_QUALIFICATION.md#legacy-cleanup)
 
 ## Compilation and acceptance
 
 Plan for approximately one or two application builds a day on the studio workstation. Group related changes into explicit checkpoints. Agree the exact configuration before building. The upstream guide gives Debug instructions. The historical Release binary is evidence, not standing authorization for a Release build.
 
-Use static review and focused manual acceptance first. Use directly relevant existing upstream tests where inexpensive. Avoid new synthetic frameworks, a build after each edit, and unnecessary changes to widely included headers. Preserve incremental artifacts and justify any clean build. Diagnose failures before retrying. Follow the upstream stop-and-wait instruction for locked PDB or executable outputs.
+Use static review and focused manual acceptance first. Use directly relevant existing upstream tests where inexpensive. Avoid new synthetic frameworks, a build after each edit, and unnecessary changes to widely included headers. Preserve compatible incremental artifacts and record the reason for retiring an obsolete configuration. Diagnose failures before retrying. Follow the upstream stop-and-wait instruction for locked PDB or executable outputs.
 
 Record the exact Git revision, toolchain/configuration, elapsed build time, result and manual verification in the project documentation. Keep pristine upstream qualification separate from the downstream port. Use disposable profiles in approved tests. User acceptance gates production promotion, version assignment and public binary publication.
 
@@ -45,4 +51,4 @@ Avoid per-line markers and large commented-out upstream implementations. The Git
 
 ## Local-only material
 
-Keep build credentials in `.t-telegram-local/build-credentials.cmake` and locally generated downstream staging material under `.t-telegram-local/` or the existing ignored `out/`. The filename is a convention for private inputs, not an automatic loader. Keep test profiles under this local-only workspace or outside the checkout. Root portable `tdata/` and upstream `Telegram/tdata/` are ignored. Never inspect a production profile for a development task. Keep the real executable-adjacent `t-telegram.defaults.json` private. A future tracked `t-telegram.defaults.example.json` must use fictional data.
+Keep the B01 credential preload in `out/B01/build-credentials.cmake`. Downstream worktrees can use the ignored `.t-telegram-local/build-credentials.cmake`. Keep locally generated downstream staging material under `.t-telegram-local/` or the existing ignored `out/`. The filename is a convention for private inputs, not an automatic loader. Keep test profiles under this local-only workspace or outside the checkout. Root portable `tdata/` and upstream `Telegram/tdata/` are ignored. Never inspect a production profile for a development task. Keep the real executable-adjacent `t-telegram.defaults.json` private. A future tracked `t-telegram.defaults.example.json` must use fictional data.
