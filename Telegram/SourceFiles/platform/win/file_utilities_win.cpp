@@ -378,7 +378,10 @@ void DispatchStudioPath(const QString &path, StudioPathAction action) {
 	} else {
 		Ui::show(Ui::MakeConfirmBox({
 			.text = tr::marked(tr::lng_tvfx_confirm_path(tr::now, lt_path, native)),
-			.confirmed = dispatch,
+			.confirmed = [=](Fn<void()> close) {
+				close();
+				dispatch();
+			},
 			.confirmText = (action == StudioPathAction::Reveal)
 				? tr::lng_context_show_in_folder()
 				: tr::lng_launch_other_sure(),
