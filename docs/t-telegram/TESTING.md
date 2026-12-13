@@ -2,6 +2,19 @@
 
 **Status: proposed, unexecuted.** Tasks 001 and 002 inspected source, Git state and the reference executable's metadata. The user accepted the recovered source for preservation. No interactive behavior was exercised in either task. Run these checks only at an approved milestone using disposable profiles, authorized test shares and benign media. Record the downstream SHA, upstream SHA, configuration, expected and observed behavior, and user disposition.
 
+## B02 restored customizations
+
+**Awaiting manual B02 compilation and runtime acceptance.** Use disposable profiles, a benign local fixture and an authorized studio test share. Record the commit, Debug x64 digest, profile layout, actions and observed result. The later customization switches and settings page are outside this checkpoint.
+
+- **Identity and state.** Check About for T-Telegram Desktop, `unofficial 0.1-dev` and upstream 7.5.3. Check the footer link, tray, drop-in filename and existing downloads location. Verify continuity for portable, explicit working directory and upstream roaming fallback. Record the historical renamed-folder case separately. Check the updater setting.
+- **Panel.** On a fresh profile, hover leaves the panel closed and click opens it. Turn the existing Experimental setting off, restart and verify hover returns. Repeat with a previously persisted false value.
+- **Text and selection.** Try left/middle ordinary, Ctrl, Shift and Ctrl+Shift in Code and Pre. Check immediate copying, mixed separators, spaces and internal dots. Verify selections show both menu actions only when copying is allowed and the pointer is on the selected text. Try non-path text, full-message selection and a copy-restricted message.
+- **Trust.** Exercise the approved MOV, a dotted directory ending in a slash, an extensionless name, an unlisted suffix, an outside-root drive path, a similar UNC sibling and a traversal component. Check the exact prompt target and cancellation. An offline share should receive no contact from rendering, ordinary copying, selection or menu creation. Use benign fixtures for all dispatches.
+- **Media.** With external viewer off and on, run every cell in the [media matrix](CUSTOMIZATIONS.md#task-004-port-to-telegram-desktop-753) for a photo, viewable document, video and GIFV. Repeat with a local file, cache-only media and fresh download. Change modifier keys while waiting. Check save-dialog cancellation, transfer failure/cancellation, repeated gestures for one item and simultaneous requests for different items. Each successful request should dispatch its final intended action once, and abandoned ones should dispatch nothing. Check protected media, themes, stories and the ordinary resolver.
+- **Disposition.** Record pass/fail and the first actionable discrepancy for each ID. Keep build success, interactive behavior and public Release acceptance as separate results.
+
+## Milestone coverage
+
 | Area | Manual exercise and expected result |
 |---|---|
 | TT-001 · Identity | Replace the executable in a disposable copy of each supported layout. Verify account continuity, working directory, downloads, tray, About, footer link and version resource. Exercise writable portable, explicitly selected and roaming fallback layouts. Record which layouts the user accepts. |

@@ -2,6 +2,34 @@
 
 Task 001 · Windows x64 · 12 December 2026. This is a source inventory. Acceptance checks below are proposed, and no interactive tests were run. Paths and line numbers refer to the preserved working tree under `Telegram/SourceFiles/` unless indicated otherwise.
 
+## Task 004 port to Telegram Desktop 7.5.3
+
+**Status — source port complete. B02 compilation and runtime acceptance are pending.** The historical inventory below describes 6.7.5. This table describes the 7.5.3 implementation. Source paths are relative to `Telegram/SourceFiles`.
+
+| Change | Commit | Implementation and difference from the archive |
+|---|---|---|
+| Integration | `040e8b29981d6b373c87f58d29e8f9c48c3e489e` | Parents are accepted `develop` at `9f7183b93a8f2316b1fd2a7071f4389ca2d875d6` and qualified upstream `2ace1e894515be4cf8c9e9c69347346404effe42`. A full-tree comparison found only the downstream landing page, docs, agent guidance and ignore rules. Application files, upstream build scripts, gitlinks, README, LICENSE and LEGAL match the pin at this commit. |
+| TT-001 | `5fe29f6cb82c4f47eca631ab86c76e1d96369b8d` | `core/downstream_branding.h` supplies display identity and the independent `0.1-dev` label. `AboutBox` shows the build as unofficial alongside the upstream version. The main-menu name links to the downstream project. Tray, notification, system media controls and URL-handler display strings use the display name. `AppName` still selects the upstream fallback profile and default download folder. PE, protocol and app identifiers, filename and logo retain their upstream values. |
+| TT-002 | `be707f8c64ef322f69f5beed992518bb6b096151` | `ChatHelpers::TabbedPanelShowOnClick` in `chat_helpers/tabbed_panel.cpp` defaults to true. The existing Experimental key and panel event filter still control click/hover. Upstream serializes deviations from its default. An explicit stored false is honored. An absent value, including an old choice indistinguishable from the old default, receives the new default. |
+| TT-003 | `f9471eaa866e6b7c2fed7fb1ffb40741231e74f2` | `MonospaceClickHandler::onClick` keeps upstream left/middle-button copying. On Windows, Shift requests reveal, including with Ctrl. Ctrl alone requests open. Only a modifier gesture invokes `Platform::File::StudioPath`. Unrecognized text falls through to the original clipboard/toast behavior. |
+| TT-004 | `b8188c340acc63d1dd728546a381c27caa0cab3b` | `HistoryInner::showContextMenu` uses the same parser and dispatch as TT-003. Both selection-menu branches add **Open** and **Show in Folder** for a pointer on a bounded text selection where upstream permits copying. Menu construction uses only the expanded text. |
+| Shared confirmation | `8d85d4cf6e9d0c769be4282b3fa097b78ba1f0c4` | `Platform::File::DispatchStudioPath` closes the confirmation before handing the action to Windows. Cancel leaves the target untouched. The prompt lives in `Telegram/Resources/langs/lang.strings`. |
+| TT-005 | `96000904958d1d79b6d3f6f0c9917456ddcd335c` | `Window::SessionController::chooseMediaAction` implements the gesture matrix below. `beginMediaAction` and `finishMediaAction` keep one intent per media key per window. Repeated gestures update that intent, and separate media can complete independently. `saveDocumentForAction` uses `DocumentSaveClickHandler::Save` and the document’s terminal progress notification. `PhotoData::loadForExternalViewer` ties completion to the photo loader. A successful photo save or document path dispatch consumes its intent. Cancellation, failure, a closed controller or a locked application suppresses dispatch. Stories, themes, protected media and the ordinary document resolver retain their routing. |
+
+**Windows path policy for B02.** The parser in `platform/win/file_utilities_win.cpp` accepts absolute drive and UNC paths with mixed separators and preserves interior spaces and dots. It rejects malformed components, traversal (including `.` and `..`), alternate streams, reserved device names, namespace prefixes and control/format characters. Rejected monospace text keeps copy behavior. Recognition and menu construction perform no file or network probes. The normalized trusted prefix `//Server2/Files/Projects/` includes the trailing component separator and matches case-insensitively.
+
+The provisional direct-open file whitelist contains **MOV only**, the approved studio example. A trailing separator identifies a directory and an entire UNC share has directory intent. Within the trusted root, directory opens use the native Explorer verb. A directory-looking target with an upstream executable suffix still prompts. Extensionless targets without directory syntax, all other file extensions and outside-root targets prompt with the native path before open or reveal. Extensionless file opens retain upstream Open With handling. The shell handles missing or unreachable targets after the gesture. Root trust is lexical. The broader file list, editable root and persistent customization switches await later decisions.
+
+**Media routing with both downstream defaults enabled on Windows**
+
+| Eligible media | Ordinary | Ctrl | Shift or Ctrl+Shift |
+|---|---|---|---|
+| Photo or viewable non-video document, upstream external viewer off | Internal | External | Reveal |
+| Video or GIFV, upstream external viewer off | External | Internal | Reveal |
+| Any eligible media, upstream external viewer on | External | External | Reveal |
+
+**Verification.** Reviewed the upstream option serializer, selection/copy gates, native dispatch calls, media restrictions, save-dialog paths, loader termination signals and controller guards. The pinned language generator accepted the new prompt in an isolated output directory. A single direct MSVC `/Zs` check stopped on its first translation unit with C2859 and duplicate headers because the B01 PCH references the original PDB and source paths. The qualified PCH and PDB were preserved. No C++ compile or link has passed for B02. [Manual build](BUILD.md#b02-manual-incremental-debug-build) · [Acceptance checklist](TESTING.md#b02-restored-customizations)
+
 ## Baseline and scope
 
 The official release tag `v6.7.5` points to `ca3eb7dca4fbbe0ec12df8145c13157f245535e1`. The original clone was on upstream `dev` at `263ddc3bcf5fddfe9c383b757fcd14f98d95f4c5`, four commits later. Comparing the release to HEAD attributes those commits to upstream. Comparing HEAD to the working tree isolates the seven studio-edited files. All seven have the same baseline content at the tag and HEAD. The table counts five logical customizations, including one identity change. TT-005 covers a shared media-opening gesture, with a video-specific exception worth deciding separately. The updater is a build setting documented in [the audit](LEGACY_AUDIT.md).

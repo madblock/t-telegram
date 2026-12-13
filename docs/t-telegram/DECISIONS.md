@@ -21,4 +21,10 @@
 | Distribution | Windows x64 drop-in `Telegram.exe` preserves the studio's replacement workflow. Keep automatic upstream updates disabled so they cannot replace the customized executable. No custom installer or updater is planned. |
 | Public identity | Retain upstream license, exception, copyrights and attribution. Finalize compliant name/logo, profile compatibility and binary credential policy before distribution. |
 
-The extension whitelist, ambiguous path handling, text boundaries and styling, profile fallback policy, settings storage, pending-action representation, deployment schema, signing, release number and final publication details remain open. See [requirements and milestones](REQUIREMENTS.md).
+## Task 004 implementation choices
+
+- Use `T-Telegram Desktop` for display and `0.1-dev` as the independent development label in About. The pinned upstream version remains 7.5.3. Keep the upstream fallback path and default downloads identity. A historical renamed roaming folder may therefore select a different profile. For acceptance, compare a disposable copy using explicit `-workdir` with ordinary upstream fallback. Choosing whether to support historical fallback automatically requires owner approval. No migration or profile scan is part of B02.
+- The initial trusted file list is MOV only. An explicit directory under the studio root can open in Explorer. Traversal is rejected. Other recognized targets require confirmation. Broader extensions, automatic recognition and an editable root are deferred. [Port policy](CUSTOMIZATIONS.md#task-004-port-to-telegram-desktop-753)
+- Windows media gestures and the external video default are independent enabled code defaults. A later settings implementation can bind them separately. Multiple gestures for a pending file use the latest action in the same window. Runtime acceptance must cover successful save, cancellation, failure, passcode lock and repeated requests.
+
+Expansion of the provisional whitelist, text boundaries and styling, profile fallback policy, settings storage, pending-action representation, deployment schema, signing, release number and final publication details remain open. See [requirements and milestones](REQUIREMENTS.md).

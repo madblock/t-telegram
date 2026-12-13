@@ -2,7 +2,7 @@
 
 Unofficial Windows x64 customization of Telegram Desktop for VFX and postproduction workflows.
 
-**Project status.** The studio source is archived. The pristine Telegram Desktop 7.5.3 Debug x64 build is accepted for downstream development. Release x64 qualification is pending after memory exhaustion. [Qualification record](../docs/t-telegram/UPSTREAM_QUALIFICATION.md)
+**Project status.** The five restored customizations are ported to the qualified Telegram Desktop 7.5.3 source. The unofficial `0.1-dev` build awaits B02 Debug x64 compilation and manual acceptance. Release x64 qualification and public distribution are pending. [Port inventory](../docs/t-telegram/CUSTOMIZATIONS.md#task-004-port-to-telegram-desktop-753)
 
 ## Historical source
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Task 004 · Upstream integration and restored customizations
+
+- Integrated the exact qualified Telegram Desktop 7.5.3 commit with both histories intact. Ported TT-001 through TT-005 in separate commits, including display/storage separation, probe-free Windows path gestures and deferred media reveal. [Source and commit inventory](CUSTOMIZATIONS.md#task-004-port-to-telegram-desktop-753)
+- Prepared B02 for a manual incremental Debug x64 build. Downstream compilation and runtime acceptance are pending. Release x64 qualification remains open. [Build procedure](BUILD.md#b02-manual-incremental-debug-build)
+
 ## Task 003B · Upstream qualification and manual builds
 
 - **Accepted for downstream development — pristine Debug x64 build successful; Release qualification pending due to memory exhaustion.** Two Release attempts failed and the second of two Debug attempts succeeded. The owner confirmed version 7.5.3 at runtime. [Qualification record](UPSTREAM_QUALIFICATION.md)
