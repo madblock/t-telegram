@@ -52,6 +52,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_layers.h"
 #include "styles/style_menu_icons.h"
 
+#ifdef Q_OS_WIN
+#include "platform/win/file_utilities_win.h"
+#endif
+
 #include <QtCore/QDateTime>
 #include <QtCore/QLocale>
 
@@ -888,6 +892,19 @@ void MonospaceClickHandler::onClick(ClickContext context) const {
 	if (button != Qt::LeftButton && button != Qt::MiddleButton) {
 		return;
 	}
+#ifdef Q_OS_WIN
+	// T-VFX TT-003 Monospace path gestures
+	const auto modifiers = QGuiApplication::keyboardModifiers();
+	if (modifiers & (Qt::ShiftModifier | Qt::ControlModifier)) {
+		if (const auto path = Platform::File::StudioPath(_text); !path.isEmpty()) {
+			using Action = Platform::File::StudioPathAction;
+			Platform::File::DispatchStudioPath(path, (modifiers & Qt::ShiftModifier)
+				? Action::Reveal
+				: Action::Open);
+			return;
+		}
+	}
+#endif
 	const auto my = context.other.value<ClickHandlerContext>();
 	if (const auto controller = my.sessionWindow.get()) {
 		controller->showToast({

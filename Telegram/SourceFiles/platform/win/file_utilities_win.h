@@ -12,6 +12,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 namespace Platform {
 namespace File {
 
+enum class StudioPathAction {
+	Open,
+	Reveal,
+};
+
+[[nodiscard]] QString StudioPath(QString text);
+void DispatchStudioPath(const QString &path, StudioPathAction action);
+
 inline QString UrlToLocal(const QUrl &url) {
 	return ::File::internal::UrlToLocalDefault(url);
 }

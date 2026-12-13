@@ -8,13 +8,19 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "platform/win/file_utilities_win.h"
 
 #include "mainwindow.h"
+#include "boxes/abstract_box.h"
+#include "core/mime_type.h"
 #include "storage/localstorage.h"
+#include "test/test_launch_fuse.h"
 #include "platform/win/windows_dlls.h"
 #include "lang/lang_keys.h"
 #include "core/application.h"
 #include "core/crash_reports.h"
 #include "window/window_controller.h"
 #include "ui/ui_utility.h"
+#include "ui/boxes/confirm_box.h"
+
+#include <QtCore/QRegularExpression>
 
 #include <QtWidgets/QFileDialog>
 #include <QtGui/QDesktopServices>
@@ -302,6 +308,84 @@ void UnsafeLaunch(const QString &filepath) {
 }
 
 } // namespace Unfused
+
+// T-VFX TT-003 / TT-004 Windows paths in bounded message text
+QString StudioPath(QString text) {
+	text.replace(u'\\', u'/');
+	const auto unc = text.startsWith(u"//"_q);
+	const auto drive = text.size() >= 3
+		&& ((text[0] >= u'A' && text[0] <= u'Z')
+			|| (text[0] >= u'a' && text[0] <= u'z'))
+		&& text[1] == u':' && text[2] == u'/';
+	if (!unc && !drive) {
+		return {};
+	}
+	auto parts = text.mid(unc ? 2 : 3).split(u'/');
+	if (parts.back().isEmpty()) {
+		parts.removeLast();
+	}
+	if (unc && parts.size() < 2) {
+		return {};
+	}
+	static const auto invalid = QRegularExpression(
+		uR"([<>:"|?*]|\p{Cc}|\p{Cf}|[ .]$|\.\{)"_q);
+	static const auto device = QRegularExpression(
+		uR"(^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[0-9¹²³]) *(?:\.|$))"_q,
+		QRegularExpression::CaseInsensitiveOption);
+	for (const auto &part : parts) {
+		if (part.isEmpty() || part.contains(invalid) || part.contains(device)) {
+			return {};
+		}
+	}
+	if (unc && parts.size() == 2 && !text.endsWith(u'/')) {
+		text += u'/';
+	}
+	return text;
+}
+
+void DispatchStudioPath(const QString &path, StudioPathAction action) {
+	const auto root = u"//server2/files/projects/"_q;
+	const auto trusted = path.left(root.size()).toLower() == root;
+	const auto directory = path.endsWith(u'/');
+	const auto direct = trusted
+		&& (directory
+			? Core::DetectNameType(path.chopped(1)) != Core::NameType::Executable
+			: path.endsWith(u".mov"_q, Qt::CaseInsensitive));
+	const auto native = QDir::toNativeSeparators(path);
+	const auto dispatch = [=] {
+		if (Core::App().passcodeLocked()) {
+			return;
+		} else if (action == StudioPathAction::Reveal) {
+			::File::ShowInFolder(native);
+		} else if (directory) {
+			if (Test::BlockLaunch(u"ExploreDirectory"_q, native)) {
+				return;
+			}
+			const auto name = native.toStdWString();
+			ShellExecuteW(
+				nullptr,
+				L"explore",
+				name.c_str(),
+				nullptr,
+				nullptr,
+				SW_SHOWNORMAL);
+		} else {
+			::File::Launch(native, ::File::LaunchMode::OnlyIfUnlocked);
+		}
+	};
+	if (direct) {
+		dispatch();
+	} else {
+		Ui::show(Ui::MakeConfirmBox({
+			.text = tr::marked(tr::lng_tvfx_confirm_path(tr::now, lt_path, native)),
+			.confirmed = dispatch,
+			.confirmText = (action == StudioPathAction::Reveal)
+				? tr::lng_context_show_in_folder()
+				: tr::lng_launch_other_sure(),
+		}));
+	}
+}
+// T-VFX end
 
 void PostprocessDownloaded(const QString &filepath) {
 	// Mark file saved to the NTFS file system as originating from the Internet security zone
