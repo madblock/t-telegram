@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "settings/sections/settings_notifications.h"
+#include "core/downstream_branding.h"
 
 #include "api/api_authorizations.h"
 #include "api/api_reactions_notify_settings.h"
@@ -762,7 +763,7 @@ NotifyPreview::NotifyPreview(bool nameShown, bool previewShown)
 	_name.setText(
 		st::defaultSubsectionTitle.style,
 		tr::lng_notification_preview_title(tr::now));
-	_title.setText(st::defaultSubsectionTitle.style, AppName.utf16());
+	_title.setText(st::defaultSubsectionTitle.style, DownstreamDisplayName.utf16());
 
 	_text.setText(
 		st::boxTextStyle,

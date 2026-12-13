@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "boxes/about_box.h"
+#include "core/downstream_branding.h"
 
 #include "base/platform/base_platform_info.h"
 #include "core/application.h"
@@ -66,7 +67,7 @@ rpl::producer<TextWithEntities> Text3() {
 } // namespace
 
 void AboutBox(not_null<Ui::GenericBox*> box) {
-	box->setTitle(u"Telegram Desktop"_q);
+	box->setTitle(DownstreamDisplayName.utf16());
 
 	auto layout = box->verticalLayout();
 
@@ -76,7 +77,9 @@ void AboutBox(not_null<Ui::GenericBox*> box) {
 			tr::lng_about_version(
 				tr::now,
 				lt_version,
-				currentVersionText()),
+				u"%1 (unofficial %2)"_q.arg(
+					currentVersionText(),
+					DownstreamDevVersion.utf16())),
 			st::aboutVersionLink),
 		QMargins(
 			st::boxRowPadding.left(),
