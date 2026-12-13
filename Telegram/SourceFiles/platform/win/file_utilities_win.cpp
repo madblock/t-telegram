@@ -124,6 +124,21 @@ HBITMAP IconToBitmap(LPWSTR icon, int iconindex) {
 	return (HBITMAP)CopyImage(result, IMAGE_BITMAP, 0, 0, LR_DEFAULTSIZE | LR_CREATEDIBSECTION);
 }
 
+bool CanOpenStudioFile(const QString &path) {
+	static constexpr QStringView kSuffixes[] = {
+		u".exr", u".dpx", u".png", u".jpg", u".jpeg", u".tif", u".tiff",
+		u".mov", u".mp4", u".avi", u".mxf", u".mkv",
+		u".wav", u".mp3", u".aif", u".aiff",
+		u".abc", u".obj", u".fbx", u".usd", u".usda", u".usdc",
+		u".bgeo", u".bgeo.sc",
+		u".pdf", u".docx", u".xlsx", u".pptx", u".txt", u".csv",
+		u".pages", u".numbers", u".key", u".rtf",
+	};
+	return ranges::any_of(kSuffixes, [&](QStringView suffix) {
+		return path.endsWith(suffix, Qt::CaseInsensitive);
+	}) && Core::DetectNameType(path) != Core::NameType::Executable;
+}
+
 bool ShouldSaveZoneInformation() {
 	// Check if the "Do not preserve zone information in file attachments" policy is enabled.
 	const auto keyName = L"Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Attachments";
@@ -348,9 +363,10 @@ void DispatchStudioPath(const QString &path, StudioPathAction action) {
 	const auto trusted = path.left(root.size()).toLower() == root;
 	const auto directory = path.endsWith(u'/');
 	const auto direct = trusted
-		&& (directory
-			? Core::DetectNameType(path.chopped(1)) != Core::NameType::Executable
-			: path.endsWith(u".mov"_q, Qt::CaseInsensitive));
+		&& ((action == StudioPathAction::Reveal)
+			|| (directory
+				? Core::DetectNameType(path.chopped(1)) != Core::NameType::Executable
+				: CanOpenStudioFile(path)));
 	const auto native = QDir::toNativeSeparators(path);
 	const auto dispatch = [=] {
 		if (Core::App().passcodeLocked()) {
