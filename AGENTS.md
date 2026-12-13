@@ -452,4 +452,6 @@ The `Error` template parameter defaults to `rpl::no_error`: `rpl::producer<Type,
 
 ## T-Telegram downstream work
 
-Follow [the permanent downstream development guide](docs/t-telegram/DEVELOPMENT.md) for task scope, branch permissions, explicit staging, planned build checkpoints, T-VFX markers, documentation and user acceptance. Compare this machine's audited paths and toolchain with [the legacy build record](docs/t-telegram/BUILD.md) before applying upstream build examples.
+Follow [the permanent downstream development guide](docs/t-telegram/DEVELOPMENT.md) for task scope, branch permissions, explicit staging, planned build checkpoints, T-VFX markers, documentation and user acceptance. Compare this machine's audited paths and toolchain with [the Windows build record](docs/t-telegram/BUILD.md) before applying upstream build examples.
+
+For T-Telegram, the [permanent manual execution policy](docs/t-telegram/DEVELOPMENT.md#manual-execution-policy) governs build examples and retries. Use Debug x64 for development. Prepare a resumable local script and handoff for full builds and other expensive or administrative operations, then stop for the user's report. Autonomous compilation is limited to verified inexpensive targets with bounded dependencies and link costs.

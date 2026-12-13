@@ -1,10 +1,15 @@
 # Changelog
 
+## Task 003B · Upstream qualification and manual builds
+
+- **Accepted for downstream development — pristine Debug x64 build successful; Release qualification pending due to memory exhaustion.** Two Release attempts failed and the second of two Debug attempts succeeded. The owner confirmed version 7.5.3 at runtime. [Qualification record](UPSTREAM_QUALIFICATION.md)
+- Adopted resumable, user-run checkpoints for expensive operations and Debug x64 for incremental development. [Manual execution policy](DEVELOPMENT.md#manual-execution-policy)
+
 ## Task 003 · B01 source acquisition
 
 - Pinned official Telegram Desktop 7.5.3 and transitioned the build checkout to its recursive source revisions. Verified the legacy archive and executable.
-- Windows AppLocker blocked dependency preparation before the first stage. B01 remains open with zero application build attempts. [Qualification record](UPSTREAM_QUALIFICATION.md)
-- Retired the obsolete 6.7.5 build environment under the revised preservation policy. Verified all seven archived source blobs and the independent private preload. N: gained 73.72 GiB. B01 remains pending. [Cleanup inventory](UPSTREAM_QUALIFICATION.md#legacy-cleanup)
+- Windows AppLocker blocked dependency preparation before the first stage. At that checkpoint there had been zero application build attempts. [Qualification record](UPSTREAM_QUALIFICATION.md)
+- Retired the obsolete 6.7.5 build environment under the revised preservation policy. Verified all seven archived source blobs and the independent private preload. N: gained 73.72 GiB. B01 was pending at cleanup. [Cleanup inventory](UPSTREAM_QUALIFICATION.md#legacy-cleanup)
 
 ## Repository establishment
 

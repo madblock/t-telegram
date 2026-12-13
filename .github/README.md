@@ -2,7 +2,7 @@
 
 Unofficial Windows x64 customization of Telegram Desktop for VFX and postproduction workflows.
 
-**Project status.** The studio source is archived. Official Telegram Desktop 7.5.3 is pinned for Windows x64 qualification. Dependency preparation is awaiting AppLocker authorization.
+**Project status.** The studio source is archived. The pristine Telegram Desktop 7.5.3 Debug x64 build is accepted for downstream development. Release x64 qualification is pending after memory exhaustion. [Qualification record](../docs/t-telegram/UPSTREAM_QUALIFICATION.md)
 
 ## Historical source
 

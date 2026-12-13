@@ -1,6 +1,18 @@
 # Windows x64 builds
 
-The pinned 7.5.3 source is available locally. B01 is blocked at Windows dependency preparation by AppLocker. The 6.7.5 configuration and application outputs have been retired. The private B01 credential preload is independent of the old cache. [B01 upstream qualification and resumption](UPSTREAM_QUALIFICATION.md)
+**Accepted for downstream development — pristine Debug x64 build successful; Release qualification pending due to memory exhaustion.** Use Debug x64 for implementation and manual acceptance, and reserve Release x64 for distribution qualification. [B01 evidence and executable digest](UPSTREAM_QUALIFICATION.md)
+
+## Incremental Debug x64
+
+The configured solution is `H:\TBuild\tdesktop\out\Telegram.slnx`. Select Debug and x64 and build the Telegram target at the agreed manual checkpoint. Preserve the source path, `out`, `H:\TBuild\Libraries\win64` and `H:\TBuild\ThirdParty`. Use the existing configuration unless a source change requires regeneration. A normal incremental build can reuse the PCH and objects even though the generated project disables incremental linking. Record the successful link, target path, architecture, version, SHA-256 and manual acceptance result. Follow the [manual execution policy](DEVELOPMENT.md#manual-execution-policy).
+
+## Future Release qualification
+
+The manual Release wrapper requested two MSBuild jobs (`--parallel 2`), `CL_MPCount=2` and two Cargo jobs. The generated Debug and Release projects enable MSVC multiprocess compilation (`/MP`). The IDE's effective concurrency during the two Debug attempts is unknown. Release uses `/O2 /Ob2 /DNDEBUG`, static multithreaded CRT, `/Z7`, reference elimination, PDB generation with `/PDBPAGESIZE:8192` and `/INCREMENTAL:NO`. The generated project prefers x64 tools. The special target is empty, the LTO option is conditional on a special target, and the generated Telegram Release settings do not request `/GL` or `/LTCG`.
+
+For a separately authorized manual attempt, use an idle workstation and the existing Release objects. Verify x64 host tools and capture physical memory, commit headroom, pagefile allocation, C: and N: free space before the build and around linking. Set one MSBuild project at a time (`--parallel 1`), one compiler process (`/p:CL_MPCount=1`) and one Cargo job if needed. Keep LTO disabled. Serialization can reduce overlapping compiler/PCH allocations. A single final linker can still exhaust available memory. If it does, review measured peak commit and consider an adequately provisioned x64 build host or an administrator-reviewed capacity plan before another attempt. [Microsoft's C3859 guidance](https://learn.microsoft.com/en-us/cpp/error-messages/compiler-errors-2/compiler-error-c3859?view=msvc-170)
+
+Prepare a new attempt-specific checkpoint under the manual policy. The historical `05-build-release.cmd` has single-attempt guards. Capture a successful Release-specific linker invocation, exit code 0, output timestamp, metadata and digest before accepting a Release binary.
 
 ## Legacy Windows x64 build
 

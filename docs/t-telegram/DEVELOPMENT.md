@@ -1,6 +1,6 @@
 # Downstream development
 
-Use `H:\TBuild\tdesktop` for development and build entry points. Git reports the same checkout at `N:\TBuild\tdesktop`. The output and prepared dependencies share N: capacity. Preserve the alias, directory layout and incremental artifacts that the selected build can use. See [the legacy environment](BUILD.md) and [repository-wide coding guidance](../../AGENTS.md).
+Use `H:\TBuild\tdesktop` for development and build entry points. Git reports the same checkout at `N:\TBuild\tdesktop`. The output and prepared dependencies share N: capacity. Preserve the alias, directory layout and incremental artifacts that the selected build can use. See [the Windows build guide](BUILD.md) and [repository-wide coding guidance](../../AGENTS.md).
 
 ## Working on an approved task
 
@@ -9,7 +9,7 @@ Use `H:\TBuild\tdesktop` for development and build entry points. Git reports the
 3. Review the diff, stage intended paths explicitly and commit independent changes separately. Keep the requirements, decisions, inventory, build record, changelog and test status current as applicable.
 4. Report the exact revisions, build/test evidence, uncertainties and remaining manual checks. Stop at the assigned milestone.
 
-During an approved task the agent may inspect Git state and history, fetch relevant upstream refs, edit in-scope files, commit locally, push `develop` to `origin`, inspect remote state and run specifically authorized builds/tests. These routine operations need no repeated task-level approval.
+During an approved task the agent may inspect Git state and history, fetch relevant upstream refs, edit in-scope files, commit locally, push `develop` to `origin`, inspect remote state and perform inexpensive verification under the manual execution policy. These routine operations need no repeated task-level approval.
 
 ## Branches and releases
 
@@ -29,13 +29,18 @@ The immutable 6.7.5 commit, archive branch, annotated tag and project records ar
 
 Before cleanup, verify the archived blobs, validate the private credential preload independently of the old cache and compare packages with the pinned release recipes. Inventory measured sizes and check file locks. Select individual build paths under the physical N: root. Exclude runtime directories, logs, user settings, MSYS homes and Git history. Check downloaded dependency checkouts for local changes before retiring their contents. Preserve reusable packages and active incremental artifacts. Record the eligible bytes, actual volume delta and exceptions. [B01 inventory](UPSTREAM_QUALIFICATION.md#legacy-cleanup)
 
-## Compilation and acceptance
+## Manual execution policy
 
-Plan for approximately one or two application builds a day on the studio workstation. Group related changes into explicit checkpoints. Agree the exact configuration before building. The upstream guide gives Debug instructions. The historical Release binary is evidence, not standing authorization for a Release build.
+Codex normally works without elevation. It owns source investigation, implementation, static analysis, Git, documentation and lightweight verification. A targeted translation-unit or module compile is appropriate only when its scope and low cost can be established beforehand. Check the target graph and command for dependent rebuilds, automatic configuration and linking. If the operation could build the application, regenerate substantial dependencies or perform an expensive link, hand it to the user.
 
-Use static review and focused manual acceptance first. Use directly relevant existing upstream tests where inexpensive. Avoid new synthetic frameworks, a build after each edit, and unnecessary changes to widely included headers. Preserve compatible incremental artifacts and record the reason for retiring an obsolete configuration. Diagnose failures before retrying. Follow the upstream stop-and-wait instruction for locked PDB or executable outputs.
+Full application builds, dependency preparation, large downloads, toolchain installation, clean rebuilds, expensive linking or packaging, and operations requiring administrator rights use a manual checkpoint. This applies to retries after memory exhaustion too. Group changes into the ordinary budget of one or two application builds a day. Use Debug x64 for development and acceptance. Release x64 is a separate distribution checkpoint.
 
-Record the exact Git revision, toolchain/configuration, elapsed build time, result and manual verification in the project documentation. Keep pristine upstream qualification separate from the downstream port. Use disposable profiles in approved tests. User acceptance gates production promotion, version assignment and public binary publication.
+1. Prepare a local `.cmd` or PowerShell script with verified absolute paths and its own environment initialization. Validate the intended revision, branch, dependencies, configuration and output paths as relevant. Check locks and, where practical, log free disk space, available RAM and commit capacity. Honor the repository build reservation before a configure or compile. State the operation, expected outputs, success indicators and whether elevation is necessary and why. Use an authorized user shell where host policy requires it. Respect AppLocker and sandbox restrictions.
+2. Use the primary checkout's ignored `out/<checkpoint>/` directory. Keep stage-numbered scripts alongside `manual-stage-NN-diagnostics.log` and native command output. Give each attempt its own directory or unique filenames so retries preserve earlier evidence. Capture start and end times with timezone, revision, configuration, commands with sensitive arguments redacted, exit codes and explicit completion status. Keep machine-specific scripts and logs local. Read private values from local inputs, suppress echoing them, and restrict publication to reviewed, sanitized summaries or reusable templates.
+3. Leave a local handoff identifying the exact script and log paths, working directory, invocation, elevation requirement, preflight conditions, expected result and what to verify or do on failure. Link the checkpoint directory from the milestone record. Stop for manual execution. The user can close Codex. Resume only after the user reports the outcome, without polling, waiting on the process or automatically retrying it.
+4. In a new session, read the milestone record, inspect the saved handoff and logs, verify the revision, exit status, artifacts and manual observations, and record which evidence came from the user. For B01, start with `H:\TBuild\tdesktop\out\B01` and its `old` subdirectory. [B01 evidence and log names](UPSTREAM_QUALIFICATION.md#manual-qualification-evidence)
+
+Preserve compatible incremental artifacts and diagnose failures before arranging another checkpoint. Respect output locks and use disposable profiles in approved tests. User acceptance gates production promotion, version assignment and public binary publication.
 
 ## Marking source changes
 
