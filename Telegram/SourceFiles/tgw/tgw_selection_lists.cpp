@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_inner_widget.h"
 #include "history/history_widget.h"
 #include "lang/lang_keys.h"
+#include "test/test_selection_debug.h"
 #include "ui/widgets/popup_menu.h"
 #include "window/window_session_controller.h"
 #include "mainwindow.h"
@@ -81,6 +82,9 @@ void ListSelection::FillMenu(not_null<HistoryInner*> list, HistoryItem *item) {
 		&& (list->_widgetSelection->item() == item)
 		&& !list->hasCopyRestrictionForSelected()) {
 		AddCopyAction(list->_menu.get(), [=] { list->copySelectedText(); });
+		Test::AddWidgetSelectionDebugInfo(
+			list->_menu.get(),
+			*list->_widgetSelection);
 	}
 }
 

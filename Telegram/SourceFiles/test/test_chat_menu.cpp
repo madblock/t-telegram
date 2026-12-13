@@ -39,6 +39,21 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/window_controller.h"
 #include "window/window_session_controller.h"
 
+#if defined Q_OS_WIN && defined _DEBUG
+#include "data/data_document.h"
+#include "data/data_media_types.h"
+#include "data/data_peer.h"
+#include "test/test_selection_debug.h"
+#include "tgw/tgw_selection.h"
+#include "ui/text/text_html_tags.h"
+
+#include <QtCore/QJsonDocument>
+#include <QtCore/QJsonObject>
+#include <QtCore/QRegularExpression>
+#include <QtGui/QClipboard>
+#include <typeinfo>
+#endif
+
 #include <QtGui/QEnterEvent>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QWindow>
@@ -3046,6 +3061,93 @@ void AppendChatListMenuSelfTest(not_null<Runner*> runner) {
 		},
 	});
 }
+
+#if defined Q_OS_WIN && defined _DEBUG
+void AddSelectionDebugInfo(
+		not_null<Ui::PopupMenu*> menu,
+		const HistoryItem *item,
+		const TextForMimeData &selection,
+		const QString &input,
+		const QString *path) {
+	const auto owner = menu->parentWidget();
+	const auto route = owner ? typeid(*owner).name() : "unknown";
+	const auto evaluated = (path != nullptr);
+	const auto normalized = evaluated ? *path : QString();
+	const auto id = item ? item->fullId() : FullMsgId();
+	const auto session = item
+		? base::make_weak(&item->history()->session())
+		: base::weak_ptr<Main::Session>();
+	menu->addAction(u"Copy debug info"_q, [=] {
+		const auto message = session ? session->data().message(id) : nullptr;
+		if (id && (!message
+			|| message->forbidsForward()
+			|| !message->history()->peer->allowsForwarding())) {
+			return;
+		}
+		static const auto tag = QRegularExpression(
+			uR"(</?[A-Za-z][A-Za-z0-9:-]*(?:\s+[^<>]*)?\s*/?>)"_q);
+		const auto recognition = !evaluated
+			? u"not evaluated"_q
+			: normalized.isEmpty() ? u"rejected"_q : u"recognized"_q;
+		auto report = QJsonObject{
+			{ u"menuOwner"_q, QString::fromUtf8(route) },
+			{ u"selection"_q, selection.rich.text },
+			{ u"clipboardText"_q, selection.expanded },
+			{ u"selectionEntityCount"_q, int(selection.rich.entities.size()) },
+			{ u"selectionHasTagLikeText"_q, selection.rich.text.contains(tag) },
+			{ u"selectionClipboardHtml"_q,
+				TextUtilities::TextForMimeDataToHtml(selection) },
+			{ u"pathRecognition"_q, recognition },
+		};
+		if (evaluated) {
+			report.insert(u"parserInput"_q, input);
+			report.insert(
+				u"inputUtf8Hex"_q,
+				QString::fromLatin1(input.toUtf8().toHex(' ')));
+			report.insert(u"normalizedPath"_q, normalized);
+		}
+		if (message) {
+			const auto peer = message->history()->peer;
+			const auto &original = message->originalText();
+			const auto media = message->media();
+			const auto chat = peer->isSelf() ? u"saved messages"_q
+				: peer->isUser() ? u"private chat"_q
+				: peer->isChat() ? u"group"_q
+				: peer->isMegagroup() ? u"supergroup"_q
+				: peer->isBroadcast() ? u"channel"_q
+				: u"unknown"_q;
+			const auto caption = media
+				&& media->allowsEditCaption()
+				&& !original.text.isEmpty();
+			const auto kind = message->isService() ? u"service"_q
+				: message->richPage() ? u"rich page"_q
+				: caption ? u"media with caption"_q
+				: (!media || media->webpage()) ? u"text"_q : u"media"_q;
+			report.insert(u"chatType"_q, chat);
+			report.insert(u"isForum"_q, peer->isForum());
+			report.insert(u"messageKind"_q, kind);
+			report.insert(u"messageEntityCount"_q, int(original.entities.size()));
+			report.insert(u"messageHasTagLikeText"_q, original.text.contains(tag));
+			if (media) {
+				report.insert(
+					u"mediaType"_q,
+					QString::fromUtf8(typeid(*media).name()));
+				if (const auto document = media->document()) {
+					report.insert(u"documentMimeType"_q, document->mimeString());
+				}
+			}
+		}
+		QGuiApplication::clipboard()->setText(
+			QString::fromUtf8(QJsonDocument(report).toJson()));
+	});
+}
+
+void AddWidgetSelectionDebugInfo(
+		not_null<Ui::PopupMenu*> menu,
+		const Tgw::WidgetSelection &widget) {
+	AddSelectionDebugInfo(menu, widget.item(), widget.text());
+}
+#endif
 
 } // namespace Test
 

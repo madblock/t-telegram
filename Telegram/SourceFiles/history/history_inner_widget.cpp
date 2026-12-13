@@ -3494,7 +3494,8 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 				if (isUponSelected == 1) {
 					HistoryView::AddSelectedPathActions(
 						_menu.get(),
-						selectedText.rich.text);
+						_selectedTextItem,
+						selectedText);
 				}
 #endif
 			}
@@ -3668,7 +3669,8 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 				if (isUponSelected == 1) {
 					HistoryView::AddSelectedPathActions(
 						_menu.get(),
-						selectedText.rich.text);
+						_selectedTextItem,
+						selectedText);
 				}
 #endif
 			}

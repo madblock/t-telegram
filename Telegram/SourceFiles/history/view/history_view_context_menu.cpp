@@ -10,7 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #ifdef Q_OS_WIN
 #include "history/view/history_view_selected_path.h"
 #include "platform/win/file_utilities_win.h"
-#include "test/test_selected_path_debug.h"
+#include "test/test_selection_debug.h"
 #endif
 
 #include "api/api_attached_stickers.h"
@@ -1852,11 +1852,13 @@ ContextMenuRequest::ContextMenuRequest(
 // T-VFX TT-004 Selected path actions
 void AddSelectedPathActions(
 		not_null<Ui::PopupMenu*> menu,
-		const QString &text) {
+		const HistoryItem *item,
+		const TextForMimeData &selection) {
+	const auto &text = selection.rich.text;
 	const auto input = text.endsWith(u'\n') ? text.chopped(1) : text;
 	const auto path = Platform::File::StudioPath(input);
+	Test::AddSelectionDebugInfo(menu, item, selection, input, &path);
 	if (path.isEmpty()) {
-		Test::AddRejectedPathAction(menu, text, input);
 		return;
 	}
 	using Action = Platform::File::StudioPathAction;
@@ -1929,9 +1931,13 @@ void FillContextMenuItems(
 	}
 	AddTodoListAction(result, request, list);
 
-	if ((request.overSelection || (item && list->hasWidgetSelection(item)))
-		&& !list->hasCopyRestrictionForSelected()
-		&& !list->getSelectedText().empty()) {
+	const auto canCopySelection = (request.overSelection
+		|| (item && list->hasWidgetSelection(item)))
+		&& !list->hasCopyRestrictionForSelected();
+	const auto copySelection = canCopySelection
+		? list->getSelectedText()
+		: TextForMimeData();
+	if (!copySelection.empty()) {
 		const auto text = request.selectedItems.empty()
 			? tr::lng_context_copy_selected(tr::now)
 			: tr::lng_context_copy_selected_items(tr::now);
@@ -1940,8 +1946,15 @@ void FillContextMenuItems(
 			list->clearSelected();
 		}, &st::menuIconCopy);
 #ifdef Q_OS_WIN
-		if (request.overSelection && request.selectedItems.empty()) {
-			AddSelectedPathActions(result, request.selectedText.rich.text);
+		if (request.selectedItems.empty()) {
+			if (request.overSelection && !request.selectedText.empty()) {
+				AddSelectedPathActions(
+					result,
+					request.quote.item ? request.quote.item : item,
+					request.selectedText);
+			} else {
+				Test::AddSelectionDebugInfo(result, item, copySelection);
+			}
 		}
 #endif
 	}
