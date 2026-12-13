@@ -21,7 +21,7 @@ Track the independent downstream version together with the exact upstream versio
 | TT-001 · Identity | Preserve drop-in replacement. Separate display branding from storage/profile selection where practical. Avoid unnecessary migrations and storage format changes. Check portable, custom working directory and roaming fallback behavior. Choose the public name/logo under applicable Telegram terms, retaining all upstream notices. Settle fallback policy at implementation. |
 | TT-002 · Panel default | Hardcode the enabled default in the upstream `tabbed-panel-show-on-click` declaration. Keep the existing Experimental switch for the emoji, sticker and GIF panel. Respect persisted choices across restarts. This is a default-state customization. Other upstream defaults may be considered later. |
 | TT-003 · Monospace shortcuts | Ordinary click copies immediately. Ctrl requests open, Shift requests Explorer reveal, and Shift takes precedence over Ctrl. Use lexical recognition of the bounded Code/Pre text. Keep ordinary copying for non-path text and restore upstream behavior when disabled. |
-| TT-004 · Selected text | Offer **Open** and **Show in Folder** on appropriate expanded selections, for files and directories. Retain the upstream copy-permission and selection gates. Construct the menu without filesystem or network access. Give these actions an independent switch. |
+| TT-004 · Selected text | Offer **Open** and **Show in Folder** on the visible text of eligible selections, for files and directories. Retain the upstream copy-permission and selection gates. Construct the menu without filesystem or network access. Give these actions an independent switch. |
 | TT-005 · Media | For ordinary eligible media, Ctrl requests external open and Shift requests reveal, including Ctrl+Shift. Preserve video/GIFV external-by-default behavior and the upstream external-media-viewer interaction documented in the inventory. Give shortcuts and the video default separate switches, both initially enabled. Retain normal theme, story and other document routing. |
 
 For TT-005, carry the user's requested operation across saves and asynchronous downloads. Reveal must still reveal after completion. Dispatch once after success and zero times after cancellation or failure. Inspect the target upstream callbacks before choosing a small pending-action representation.
@@ -32,8 +32,8 @@ Use lexical recognition and normalization. Rendering, ordinary copying, path rec
 
 - Treat the configured project root as a trusted, case-insensitive UNC prefix at a complete component boundary. Normalize slash direction and handle traversal components so a target escaping the root cannot acquire trusted status.
 - Permit direct opening of trusted targets with approved file extensions and of unambiguous directory targets. A trailing separator expresses directory intent even when the name contains dots. Extensionless targets can be directories or files.
-- Ask for confirmation for targets outside the trusted root, unapproved extensions and other cases requiring a safety decision. Reuse applicable upstream opening safeguards. Use the OS shell APIs without invoking a custom command interpreter.
-- Finalize the extension list and ambiguous-target treatment before feature acceptance. Lexical recognition makes no promise of existence or accessibility.
+- Reveal any recognized target directly inside the trusted root, including production files with unlisted extensions. Ask for confirmation before opening unapproved files and before either action outside the root. Reuse applicable upstream opening safeguards. Use the OS shell APIs without invoking a custom command interpreter.
+- Use the approved Windows suffix list for case-insensitive file matching, including compound suffixes. Windows handles existence and accessibility after dispatch. [Port policy](CUSTOMIZATIONS.md#task-004-port-to-telegram-desktop-753)
 
 ## Automatic recognition in ordinary messages
 

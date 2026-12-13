@@ -1,17 +1,16 @@
 # Manual acceptance checks
 
-**Status: proposed, unexecuted.** Tasks 001 and 002 inspected source, Git state and the reference executable's metadata. The user accepted the recovered source for preservation. No interactive behavior was exercised in either task. Run these checks only at an approved milestone using disposable profiles, authorized test shares and benign media. Record the downstream SHA, upstream SHA, configuration, expected and observed behavior, and user disposition.
+Tasks 001 and 002 established the historical preservation baseline. The milestone coverage below lists the broader manual test plan.
 
 ## B02 restored customizations
 
-**Awaiting manual B02 compilation and runtime acceptance.** Use disposable profiles, a benign local fixture and an authorized studio test share. Record the commit, Debug x64 digest, profile layout, actions and observed result. The later customization switches and settings page are outside this checkpoint.
+The user accepted TT-001, TT-002, TT-003 and TT-005 after all 21 applicable manual checks passed, including profile compatibility, modifier gestures, external video opening and asynchronous reveal. TT-004 remains unaccepted. In the compiled B02 executable, selecting a path in message text did not offer **Open** or **Show in Folder**. [Build result](BUILD.md#b02-manual-incremental-debug-build)
 
-- **Identity and state.** Check About for T-Telegram Desktop, `unofficial 0.1-dev` and upstream 7.5.3. Check the footer link, tray, drop-in filename and existing downloads location. Verify continuity for portable, explicit working directory and upstream roaming fallback. Record the historical renamed-folder case separately. Check the updater setting.
-- **Panel.** On a fresh profile, hover leaves the panel closed and click opens it. Turn the existing Experimental setting off, restart and verify hover returns. Repeat with a previously persisted false value.
-- **Text and selection.** Try left/middle ordinary, Ctrl, Shift and Ctrl+Shift in Code and Pre. Check immediate copying, mixed separators, spaces and internal dots. Verify selections show both menu actions only when copying is allowed and the pointer is on the selected text. Try non-path text, full-message selection and a copy-restricted message.
-- **Trust.** Exercise the approved MOV, a dotted directory ending in a slash, an extensionless name, an unlisted suffix, an outside-root drive path, a similar UNC sibling and a traversal component. Check the exact prompt target and cancellation. An offline share should receive no contact from rendering, ordinary copying, selection or menu creation. Use benign fixtures for all dispatches.
-- **Media.** With external viewer off and on, run every cell in the [media matrix](CUSTOMIZATIONS.md#task-004-port-to-telegram-desktop-753) for a photo, viewable document, video and GIFV. Repeat with a local file, cache-only media and fresh download. Change modifier keys while waiting. Check save-dialog cancellation, transfer failure/cancellation, repeated gestures for one item and simultaneous requests for different items. Each successful request should dispatch its final intended action once, and abandoned ones should dispatch nothing. Check protected media, themes, stories and the ordinary resolver.
-- **Disposition.** Record pass/fail and the first actionable discrepancy for each ID. Keep build success, interactive behavior and public Release acceptance as separate results.
+After the next manual Debug x64 build, check the following.
+
+1. In a regular chat and a replies thread, select a complete absolute path to a benign file containing spaces. Right-click inside the highlight. Verify **Open** opens that file and **Show in Folder** selects it in Explorer. Repeat with a directory ending in a backslash. For a path used as the label of a hyperlink, verify the action targets the visible path.
+2. On the trusted share, try a mixed-case approved suffix such as `.BGeO.Sc` and a production project file with an unlisted suffix. Both should reveal directly. Only the approved file should open without confirmation. Outside the trusted root, both actions should ask first.
+3. Select ordinary words, select an entire message as an item, and right-click outside a path selection. The extra actions should be absent. Verify the same for copy-restricted content. A syntactically valid missing path should still offer both actions on right-click.
 
 ## Milestone coverage
 

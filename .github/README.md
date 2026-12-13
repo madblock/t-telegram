@@ -2,7 +2,7 @@
 
 Unofficial Windows x64 customization of Telegram Desktop for VFX and postproduction workflows.
 
-**Project status.** The five restored customizations are ported to the qualified Telegram Desktop 7.5.3 source. The unofficial `0.1-dev` build awaits B02 Debug x64 compilation and manual acceptance. Release x64 qualification and public distribution are pending. [Port inventory](../docs/t-telegram/CUSTOMIZATIONS.md#task-004-port-to-telegram-desktop-753)
+**Project status.** B02 compiled on Telegram Desktop 7.5.3. The user accepted TT-001, TT-002, TT-003 and TT-005. The selected-path menu correction awaits an incremental Debug x64 build and manual acceptance. Release x64 qualification is pending. [B02 acceptance](../docs/t-telegram/TESTING.md#b02-restored-customizations)
 
 ## Historical source
 
@@ -20,7 +20,7 @@ The intended distribution is a drop-in `Telegram.exe` with official automatic up
 
 ## Planned work
 
-The port will remove existence probes from path recognition and preserve reveal requests through downloads. Later features include a native T-VFX settings page, configurable recognition of studio paths in ordinary text, self-username highlighting, unread private-chat indicators and external deployment defaults.
+Planned features include a native T-VFX settings page, configurable recognition of studio paths in ordinary text, self-username highlighting, unread private-chat indicators and external deployment defaults.
 
 [Requirements and roadmap](../docs/t-telegram/REQUIREMENTS.md) · [Legacy inventory](../docs/t-telegram/CUSTOMIZATIONS.md) · [Audit](../docs/t-telegram/LEGACY_AUDIT.md) · [Development](../docs/t-telegram/DEVELOPMENT.md) · [Legacy build](../docs/t-telegram/BUILD.md) · [Manual acceptance](../docs/t-telegram/TESTING.md)
 

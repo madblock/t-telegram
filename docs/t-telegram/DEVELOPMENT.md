@@ -4,12 +4,11 @@ Use `H:\TBuild\tdesktop` for development and build entry points. Git reports the
 
 ## Working on an approved task
 
-1. Read the applicable requirements, customization inventory, audit and acceptance checks. Confirm the branch, index, working-tree changes and dependency state before editing.
-2. Work on `develop` within the assigned scope. Prefer a small maintainable port using the target version's existing UI, storage and routing. Minimize divergence, formatting churn and unrelated refactoring. Preserve user work.
-3. Review the diff, stage intended paths explicitly and commit independent changes separately. Keep the requirements, decisions, inventory, build record, changelog and test status current as applicable.
-4. Report the exact revisions, build/test evidence, uncertainties and remaining manual checks. Stop at the assigned milestone.
+Start with Git status, recent relevant commits and the last recorded result. Reuse completed investigations. Read the documentation and source needed for the current change. Reserve historical, dependency and repository audits for work that actually depends on them.
 
-During an approved task the agent may inspect Git state and history, fetch relevant upstream refs, edit in-scope files, commit locally, push `develop` to `origin`, inspect remote state and perform inexpensive verification under the manual execution policy. These routine operations need no repeated task-level approval.
+Prefer small changes in existing `.cpp` files to preserve incremental builds. Review the normal entry points and the Git diff. Add a focused test when it covers a concrete regression that source review or existing checks would miss. Stage intended paths explicitly and keep independent changes in separate commits. Routine Git operations within an approved task, including publication to `origin/develop`, need no repeated task-level approval.
+
+Keep the handoff short. Record the change, verification, any remaining issue and the next manual check.
 
 ## Branches and releases
 
@@ -31,16 +30,11 @@ Before cleanup, verify the archived blobs, validate the private credential prelo
 
 ## Manual execution policy
 
-Codex normally works without elevation. It owns source investigation, implementation, static analysis, Git, documentation and lightweight verification. A targeted translation-unit or module compile is appropriate only when its scope and low cost can be established beforehand. Check the target graph and command for dependent rebuilds, automatic configuration and linking. If the operation could build the application, regenerate substantial dependencies or perform an expensive link, hand it to the user.
+Full application builds are manual. For routine Debug x64 validation, use the existing Visual Studio solution and build the Telegram project incrementally. The user reports the build result and the affected behavior. [Windows build guide](BUILD.md#incremental-debug-x64)
 
-Full application builds, dependency preparation, large downloads, toolchain installation, clean rebuilds, expensive linking or packaging, and operations requiring administrator rights use a manual checkpoint. This applies to retries after memory exhaustion too. Group changes into the ordinary budget of one or two application builds a day. Use Debug x64 for development and acceptance. Release x64 is a separate distribution checkpoint.
+Preserve configured dependencies, intermediate files and build outputs. Keep clean builds, reconfiguration, dependency preparation, large downloads, toolchain changes, packaging and administrative operations at explicit manual checkpoints. Use a script or diagnostic log when the operation needs one. Keep machine-specific evidence and private build inputs local.
 
-1. Prepare a local `.cmd` or PowerShell script with verified absolute paths and its own environment initialization. Validate the intended revision, branch, dependencies, configuration and output paths as relevant. Check locks and, where practical, log free disk space, available RAM and commit capacity. Honor the repository build reservation before a configure or compile. State the operation, expected outputs, success indicators and whether elevation is necessary and why. Use an authorized user shell where host policy requires it. Respect AppLocker and sandbox restrictions.
-2. Use the primary checkout's ignored `out/<checkpoint>/` directory. Keep stage-numbered scripts alongside `manual-stage-NN-diagnostics.log` and native command output. Give each attempt its own directory or unique filenames so retries preserve earlier evidence. Capture start and end times with timezone, revision, configuration, commands with sensitive arguments redacted, exit codes and explicit completion status. Keep machine-specific scripts and logs local. Read private values from local inputs, suppress echoing them, and restrict publication to reviewed, sanitized summaries or reusable templates.
-3. Leave a local handoff identifying the exact script and log paths, working directory, invocation, elevation requirement, preflight conditions, expected result and what to verify or do on failure. Link the checkpoint directory from the milestone record. Stop for manual execution. The user can close Codex. Resume only after the user reports the outcome, without polling, waiting on the process or automatically retrying it.
-4. In a new session, read the milestone record, inspect the saved handoff and logs, verify the revision, exit status, artifacts and manual observations, and record which evidence came from the user. For B01, start with `H:\TBuild\tdesktop\out\B01` and its `old` subdirectory. [B01 evidence and log names](UPSTREAM_QUALIFICATION.md#manual-qualification-evidence)
-
-Preserve compatible incremental artifacts and diagnose failures before arranging another checkpoint. Respect output locks and use disposable profiles in approved tests. User acceptance gates production promotion, version assignment and public binary publication.
+Reserve compilation benchmarks and memory tuning for a practical performance or build problem. Release qualification and binary publication require separate approval.
 
 ## Marking source changes
 
