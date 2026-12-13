@@ -9729,4 +9729,17 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_dictation_all_styles" = "All Styles";
 "lng_dictation_original" = "Restore Original";
 
+"lng_tvfx_customizations" = "T-VFX customizations";
+"lng_tvfx_filesystem" = "Filesystem integration";
+"lng_tvfx_monospace" = "Monospace path shortcuts";
+"lng_tvfx_selected" = "Selected path context menu";
+"lng_tvfx_root" = "Trusted project root";
+"lng_tvfx_root_about" = "Enter a network folder. Leave it empty to require confirmation for every path.";
+"lng_tvfx_root_invalid" = "Enter an absolute network path with a server and share name.";
+"lng_tvfx_media" = "Media handling";
+"lng_tvfx_media_shortcuts" = "Custom media-opening shortcuts";
+"lng_tvfx_external_video" = "Open videos externally by default";
+"lng_tvfx_restore" = "Restore defaults";
+"lng_tvfx_restore_confirm" = "Restore the T-VFX switches and the trusted project root to their defaults?";
+
 // Keys finished

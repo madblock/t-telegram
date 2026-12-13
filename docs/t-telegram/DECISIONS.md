@@ -25,6 +25,12 @@
 
 - Use `T-Telegram Desktop` for display and `0.1-dev` as the independent development label in About. The pinned upstream version remains 7.5.3. Keep the upstream fallback path and default downloads identity. A historical renamed roaming folder may therefore select a different profile. For acceptance, compare a disposable copy using explicit `-workdir` with ordinary upstream fallback. Choosing whether to support historical fallback automatically requires owner approval. No migration or profile scan is part of B02.
 - Within the trusted root, allow direct Explorer reveal for every lexically accepted path. Limit direct file opening to the approved Windows suffix list, including the compound suffix `.bgeo.sc`. Both actions require confirmation outside the trusted root. [Path policy and suffixes](CUSTOMIZATIONS.md#task-004-port-to-telegram-desktop-753)
-- Windows media gestures and the external video default are independent enabled code defaults. A later settings implementation can bind them separately. Multiple gestures for a pending file use the latest action in the same window. Runtime acceptance must cover successful save, cancellation, failure, passcode lock and repeated requests.
+- B02 enabled Windows media gestures and the external video default. Multiple gestures for a pending file use the latest action in the same window. Runtime acceptance must cover successful save, cancellation, failure, passcode lock and repeated requests.
 
-Text boundaries and styling, profile fallback policy, settings storage, pending-action representation, deployment schema, signing, release number and final publication details remain open. See [requirements and milestones](REQUIREMENTS.md).
+## Task 006 customization settings
+
+- Store the four default-on switches and the UTF-8 trusted root in the profile’s application-wide `Core::Settings` key/value preferences. All account windows use the current values. Restore defaults clears these five keys.
+- Disabling media shortcuts suspends video inversion and retains its saved choice. The upstream External media viewer option still determines ordinary routing. With shortcuts enabled, Shift takes precedence over that option.
+- Save the trusted UNC root with forward slashes and a trailing separator. Empty disables direct dispatch exemptions. Validation uses the same lexical parser as message paths.
+
+Text boundaries and styling, profile fallback policy, deployment schema, signing, release number and final publication details remain open. See [requirements and milestones](REQUIREMENTS.md).

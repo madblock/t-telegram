@@ -17,6 +17,16 @@ Regression checks for later changes to the menu or parser:
 3. On the trusted share, try a mixed-case approved suffix such as `.BGeO.Sc` and a production project file with an unlisted suffix. Both should reveal directly. Only the approved file should open without confirmation. Outside the trusted root, both actions should ask first.
 4. Compare reports for a recognized path and ordinary words in the same chat, then for a formatted selection and a photo caption. Try literal `<b>` tags as plain text. Check that the selected-text diagnostic is absent for whole-message selection and copy-restricted content. A syntactically valid missing path should still offer **Open** and **Show in Folder**.
 
+## Task 006 customization settings
+
+Run these checks at the next authorized incremental Windows Debug x64 build.
+
+1. Open **Settings → Advanced → T-VFX customizations** beside Experimental. On a fresh profile verify four enabled switches and the default `//Server2/Files/Projects/`.
+2. Turn monospace shortcuts off and verify Ctrl and Shift copy. Toggle selected path actions independently in chat and replies. With the switch on, both actions have icons. **Copy debug info** stays available for eligible ordinary and path selections with the switch off.
+3. With Experimental external viewing off, compare ordinary, Ctrl and Shift clicks on a photo and a video. Turn video inversion off, then turn media shortcuts off and back on. Check the inactive video switch retains its choice. Repeat with Experimental external viewing on, including an uncached document.
+4. Save an offline UNC root with mixed separators. Check case-insensitive child matching, a similarly named sibling, a traversal component and a malformed root. Invalid input must keep the previous setting. An empty root should prompt for both actions on recognized paths. Cancel prompts to avoid dispatch.
+5. Switch accounts and restart. Verify the saved choices, then restore defaults and confirm that all four switches and the original root return while Experimental choices keep their values.
+
 ## Milestone coverage
 
 | Area | Manual exercise and expected result |

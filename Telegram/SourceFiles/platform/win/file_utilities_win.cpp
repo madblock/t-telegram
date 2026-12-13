@@ -15,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "platform/win/windows_dlls.h"
 #include "lang/lang_keys.h"
 #include "core/application.h"
+#include "core/tvfx_settings.h"
 #include "core/crash_reports.h"
 #include "window/window_controller.h"
 #include "ui/ui_utility.h"
@@ -32,6 +33,17 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <Windowsx.h>
 
 HBITMAP qt_pixmapToWinHBITMAP(const QPixmap &, int hbitmapFormat);
+
+QString TVfx::NormalizeTrustedRoot(QString text) {
+	auto root = Platform::File::StudioPath(std::move(text));
+	if (!root.startsWith(u"//"_q)) {
+		return {};
+	}
+	if (!root.endsWith(u'/')) {
+		root += u'/';
+	}
+	return root;
+}
 
 namespace Platform {
 namespace File {
@@ -358,8 +370,9 @@ QString StudioPath(QString text) {
 }
 
 void DispatchStudioPath(const QString &path, StudioPathAction action) {
-	const auto root = u"//server2/files/projects/"_q;
-	const auto trusted = path.left(root.size()).toLower() == root;
+	const auto root = TVfx::NormalizeTrustedRoot(TVfx::TrustedRoot());
+	const auto trusted = !root.isEmpty()
+		&& path.startsWith(root, Qt::CaseInsensitive);
 	const auto directory = path.endsWith(u'/');
 	const auto direct = trusted
 		&& ((action == StudioPathAction::Reveal)

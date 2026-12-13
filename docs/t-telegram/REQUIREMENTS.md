@@ -9,7 +9,8 @@ T-Telegram targets Windows x64 workstations in VFX and postproduction. The histo
 | Task 003 | Identify the latest stable official release at execution time, pin its tag, SHA and recursive dependencies, assess library/toolchain compatibility and qualify a pristine upstream build. Retain the immutable historical source and documentation. Reclaim obsolete local build material after verifying credentials, active dependencies and profile exclusions. |
 | Task 004 | Port the approved legacy behavior to that qualified baseline and build the restored downstream executable. |
 | Task 005 | Obtain user acceptance of the restored functionality against the documented legacy behavior and the intentional changes below. |
-| Subsequent tasks | Add the native settings page, ordinary-text studio path recognition, mention highlighting, PM indicators and deployment defaults. Group implementation checkpoints to fit the build budget. |
+| Task 006 | Implement the native settings page for TT-003 through TT-005 and the trusted project root. |
+| Subsequent tasks | Add ordinary-text studio path recognition, mention highlighting, PM indicators and deployment defaults. Group implementation checkpoints to fit the build budget. |
 | Distribution | Obtain final acceptance, settle branding, licensing, credential handling and packaging, then publish an accepted executable through GitHub Releases. |
 
 Track the independent downstream version together with the exact upstream version and revision. Retain the drop-in `Telegram.exe` filename, disabled official updates and existing profile compatibility. Distribution calls for a replacement executable without a custom updater or installer. Public release numbering, name, logo, supported profile layouts and binary distribution details remain open.
@@ -59,7 +60,7 @@ Keep interior dots. Whitespace or end of line with surrounding punctuation handl
 
 ## Native customization settings
 
-Place **Settings → Advanced → T-VFX customizations** beside Experimental settings. Persist application-wide preferences shared by all accounts. Enable user-facing customizations by default where applicable, apply changes immediately where practical, and restore upstream behavior on disable. Provide independent switches for monospace shortcuts, selected path actions, media shortcuts, external video by default, self-username highlighting and unread private chat indicators. Provide a switch for automatic studio paths if implemented independently. Expose the editable trusted root. TT-002 stays exclusively in Experimental settings. Page organization and storage mechanism are open.
+Place **Settings → Advanced → T-VFX customizations** beside Experimental settings. Persist application-wide preferences shared by all accounts. Enable user-facing customizations by default where applicable, apply changes immediately where practical, and restore upstream behavior on disable. Provide independent switches for monospace shortcuts, selected path actions, media shortcuts, external video by default, self-username highlighting and unread private chat indicators. Provide a switch for automatic studio paths if implemented independently. Expose the editable trusted root. TT-002 stays exclusively in Experimental settings. The initial page groups filesystem and media controls and stores them in the existing application preferences. Restore defaults applies to this page only.
 
 ## Appearance
 

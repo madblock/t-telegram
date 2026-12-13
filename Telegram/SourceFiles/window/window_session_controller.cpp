@@ -51,6 +51,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "chat_helpers/emoji_interactions.h"
 #include "chat_helpers/tabbed_selector.h"
 #include "core/application.h"
+#include "core/tvfx_settings.h"
 #include "core/click_handler_types.h"
 #include "core/core_screenshot_protection.h"
 #include "core/file_utilities.h"
@@ -152,6 +153,10 @@ base::options::toggle OptionExternalMediaViewer({
 	.name = "External media viewer",
 	.description = "Use system media viewer instead of the internal one.",
 });
+
+[[nodiscard]] bool MediaShortcutsEnabled() {
+	return Platform::IsWindows() && TVfx::Enabled(TVfx::kMediaShortcuts);
+}
 
 [[nodiscard]] bool HasSavingRestriction(HistoryItem *item) {
 	return item
@@ -3679,15 +3684,17 @@ void SessionController::hideLayer(anim::type animated) {
 
 // T-VFX TT-005 Media gestures and external video default
 SessionController::MediaAction SessionController::chooseMediaAction(bool video) {
-	constexpr auto kMediaGestures = true;
-	constexpr auto kExternalVideo = true;
+	if (!MediaShortcutsEnabled()) {
+		return OptionExternalMediaViewer.value()
+			? MediaAction::Open
+			: MediaAction::Internal;
+	}
 	const auto modifiers = QGuiApplication::keyboardModifiers();
-	const auto gestures = Platform::IsWindows() && kMediaGestures;
-	if (gestures && (modifiers & Qt::ShiftModifier)) {
+	if (modifiers & Qt::ShiftModifier) {
 		return MediaAction::Reveal;
 	}
-	const auto ctrl = gestures && (modifiers & Qt::ControlModifier);
-	const auto invert = Platform::IsWindows() && kExternalVideo && video;
+	const auto ctrl = bool(modifiers & Qt::ControlModifier);
+	const auto invert = video && TVfx::Enabled(TVfx::kExternalVideo);
 	return (OptionExternalMediaViewer.value() || (invert != ctrl))
 		? MediaAction::Open
 		: MediaAction::Internal;
@@ -3852,11 +3859,18 @@ void SessionController::openDocument(
 			: chooseMediaAction(document->isVideoFile() || document->isGifv());
 		const auto key = document->mediaKey();
 		if (beginMediaAction(key, action)) {
-			const auto path = document->filepath(true);
-			if (path.isEmpty()) {
+			const auto shortcuts = MediaShortcutsEnabled();
+			const auto path = document->filepath(shortcuts);
+			if (!path.isEmpty()) {
+				finishMediaAction(key, path);
+			} else if (shortcuts || document->loadedInMediaCache()) {
 				saveDocumentForAction(document, message.id);
 			} else {
-				finishMediaAction(key, path);
+				_pendingMediaActions.remove(key);
+				DocumentSaveClickHandler::Save(
+					message.id,
+					document,
+					DocumentSaveClickHandler::Mode::ToFile);
 			}
 		}
 		if (action != MediaAction::Internal) {

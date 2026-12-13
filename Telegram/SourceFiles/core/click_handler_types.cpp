@@ -15,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/unixtime.h"
 #include "chat_helpers/bot_command.h"
 #include "core/application.h"
+#include "core/tvfx_settings.h"
 #include "core/file_utilities.h"
 #include "core/local_url_handlers.h"
 #include "data/data_game.h"
@@ -895,7 +896,8 @@ void MonospaceClickHandler::onClick(ClickContext context) const {
 #ifdef Q_OS_WIN
 	// T-VFX TT-003 Monospace path gestures
 	const auto modifiers = QGuiApplication::keyboardModifiers();
-	if (modifiers & (Qt::ShiftModifier | Qt::ControlModifier)) {
+	if ((modifiers & (Qt::ShiftModifier | Qt::ControlModifier))
+		&& TVfx::Enabled(TVfx::kMonospacePaths)) {
 		if (const auto path = Platform::File::StudioPath(_text); !path.isEmpty()) {
 			using Action = Platform::File::StudioPathAction;
 			Platform::File::DispatchStudioPath(path, (modifiers & Qt::ShiftModifier)

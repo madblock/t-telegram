@@ -39,6 +39,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/translate_box.h"
 #include "chat_helpers/message_field.h" // FactcheckFieldIniter.
 #include "core/application.h"
+#include "core/tvfx_settings.h"
 #include "core/click_handler_types.h"
 #include "core/file_utilities.h"
 #include "core/shortcuts.h"
@@ -1858,7 +1859,7 @@ void AddSelectedPathActions(
 	const auto input = text.endsWith(u'\n') ? text.chopped(1) : text;
 	const auto path = Platform::File::StudioPath(input);
 	Test::AddSelectionDebugInfo(menu, item, selection, input, &path);
-	if (path.isEmpty()) {
+	if (path.isEmpty() || !TVfx::Enabled(TVfx::kSelectedPaths)) {
 		return;
 	}
 	using Action = Platform::File::StudioPathAction;

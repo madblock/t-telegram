@@ -70,6 +70,11 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_menu_icons.h"
 #include "styles/style_settings.h"
 
+#ifdef Q_OS_WIN
+#include "core/tvfx_settings.h"
+#include "ui/widgets/fields/input_field.h"
+#endif
+
 #ifdef Q_OS_MACOS
 #include "base/platform/mac/base_confirm_quit.h"
 #include "platform/mac/window_title_settings_mac.h"
@@ -1300,6 +1305,125 @@ void BuildUpdateSection(SectionBuilder &builder, bool atTop) {
 	}
 }
 
+#ifdef Q_OS_WIN
+class TVfxCustomizations final : public Section<TVfxCustomizations> {
+public:
+	TVfxCustomizations(
+		QWidget *parent,
+		not_null<Window::SessionController*> controller);
+
+	[[nodiscard]] rpl::producer<QString> title() override;
+
+};
+
+void EditTrustedRootBox(not_null<Ui::GenericBox*> box) {
+	box->setTitle(tr::lng_tvfx_root());
+	box->addRow(object_ptr<Ui::FlatLabel>(
+		box,
+		tr::lng_tvfx_root_about(),
+		st::boxLabel));
+	const auto field = box->addRow(object_ptr<Ui::InputField>(
+		box,
+		st::defaultInputField,
+		tr::lng_tvfx_root(),
+		TVfx::TrustedRoot()));
+	field->setInputMethodHints(
+		Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText);
+	const auto save = [=] {
+		const auto &text = field->getLastText();
+		const auto root = TVfx::NormalizeTrustedRoot(text);
+		if (!text.isEmpty() && root.isEmpty()) {
+			field->showError();
+			box->showToast(tr::lng_tvfx_root_invalid(tr::now));
+			return;
+		}
+		Core::App().settings().writePref<QByteArray>(
+			TVfx::kTrustedRoot,
+			root.toUtf8());
+		box->closeBox();
+	};
+	field->submits() | rpl::on_next(save, field->lifetime());
+	box->setFocusCallback([=] { field->setFocusFast(); });
+	box->addButton(tr::lng_settings_save(), save);
+	box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
+}
+
+TVfxCustomizations::TVfxCustomizations(
+	QWidget *parent,
+	not_null<Window::SessionController*> controller)
+: Section(parent, controller) {
+	using namespace TVfx;
+	const auto content = Ui::CreateChild<Ui::VerticalLayout>(this);
+	const auto changes = [] {
+		return rpl::single(rpl::empty) | rpl::then(
+			Core::App().settings().saveDelayedRequests());
+	};
+	const auto addToggle = [&](
+			std::string_view key,
+			rpl::producer<QString> title) {
+		const auto button = AddButtonWithIcon(
+			content,
+			std::move(title),
+			st::settingsButtonNoIcon);
+		button->toggleOn(changes() | rpl::map([=] {
+			return Enabled(key);
+		}) | rpl::distinct_until_changed(), true);
+		button->addClickHandler([=] {
+			Core::App().settings().writePref<bool>(key, !Enabled(key));
+		});
+		return button;
+	};
+
+	Ui::AddSkip(content);
+	Ui::AddSubsectionTitle(content, tr::lng_tvfx_filesystem());
+	addToggle(kMonospacePaths, tr::lng_tvfx_monospace());
+	addToggle(kSelectedPaths, tr::lng_tvfx_selected());
+	AddButtonWithLabel(
+		content,
+		tr::lng_tvfx_root(),
+		changes() | rpl::map([] { return TrustedRoot(); }),
+		st::settingsButtonNoIcon
+	)->addClickHandler([=] { controller->show(Box(EditTrustedRootBox)); });
+
+	Ui::AddSkip(content);
+	Ui::AddDivider(content);
+	Ui::AddSkip(content);
+	Ui::AddSubsectionTitle(content, tr::lng_tvfx_media());
+	const auto media = addToggle(kMediaShortcuts, tr::lng_tvfx_media_shortcuts());
+	const auto video = addToggle(kExternalVideo, tr::lng_tvfx_external_video());
+	media->toggledValue() | rpl::on_next([=](bool enabled) {
+		video->setEnabled(enabled);
+		video->setDisabled(!enabled);
+		video->setToggleLocked(!enabled);
+	}, video->lifetime());
+
+	Ui::AddSkip(content);
+	Ui::AddDivider(content);
+	AddButtonWithIcon(
+		content,
+		tr::lng_tvfx_restore(),
+		st::settingsButtonNoIcon
+	)->addClickHandler([=] {
+		controller->show(Ui::MakeConfirmBox({
+			.text = tr::lng_tvfx_restore_confirm(),
+			.confirmed = [] {
+				for (const auto key : { kMonospacePaths, kSelectedPaths,
+						kMediaShortcuts, kExternalVideo, kTrustedRoot }) {
+					Core::App().settings().clearPref(key);
+				}
+			},
+			.confirmText = tr::lng_tvfx_restore(),
+		}));
+	});
+	Ui::AddSkip(content);
+	Ui::ResizeFitChild(this, content);
+}
+
+rpl::producer<QString> TVfxCustomizations::title() {
+	return tr::lng_tvfx_customizations();
+}
+#endif
+
 void BuildExportSection(SectionBuilder &builder) {
 	const auto controller = builder.controller();
 	const auto session = builder.session();
@@ -1329,6 +1453,15 @@ void BuildExportSection(SectionBuilder &builder) {
 		.onClick = [showOther] { showOther(Experimental::Id()); },
 		.keywords = { u"experimental"_q, u"beta"_q, u"features"_q },
 	});
+#ifdef Q_OS_WIN
+	builder.addButton({
+		.id = u"advanced/tvfx"_q,
+		.title = tr::lng_tvfx_customizations(),
+		.icon = { &st::menuIconSettings },
+		.onClick = [showOther] { showOther(TVfxCustomizations::Id()); },
+		.keywords = { u"T-VFX"_q, u"paths"_q, u"media shortcuts"_q },
+	});
+#endif
 }
 
 void BuildScreenReaderSection(SectionBuilder &builder) {

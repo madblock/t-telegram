@@ -1,5 +1,9 @@
 # Changelog
 
+## Task 006 · T-VFX customization settings
+
+- Added four Windows switches and an editable trusted UNC root under **Settings → Advanced → T-VFX customizations**. Restore defaults resets just these preferences. Restored the historical Open and Show in Folder icons in chat and list menus. [Grouped Debug checks](TESTING.md#task-006-customization-settings)
+
 ## Task 004 · Upstream integration and restored customizations
 
 - Integrated the exact qualified Telegram Desktop 7.5.3 commit with both histories intact. Ported TT-001 through TT-005 in separate commits, including display/storage separation, probe-free Windows path gestures and deferred media reveal. [Source and commit inventory](CUSTOMIZATIONS.md#task-004-port-to-telegram-desktop-753)
