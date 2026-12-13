@@ -41,6 +41,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "api/api_premium.h"
 #include "apiwrap.h"
 #include "base/options.h"
+#include "base/platform/base_platform_info.h"
 #include "base/unixtime.h"
 #include "boxes/star_gift_craft_box.h"
 #include "calls/group/calls_group_call.h"
