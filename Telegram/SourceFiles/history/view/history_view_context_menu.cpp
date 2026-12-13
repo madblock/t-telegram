@@ -10,6 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #ifdef Q_OS_WIN
 #include "history/view/history_view_selected_path.h"
 #include "platform/win/file_utilities_win.h"
+#include "test/test_selected_path_debug.h"
 #endif
 
 #include "api/api_attached_stickers.h"
@@ -1852,9 +1853,10 @@ ContextMenuRequest::ContextMenuRequest(
 void AddSelectedPathActions(
 		not_null<Ui::PopupMenu*> menu,
 		const QString &text) {
-	const auto path = Platform::File::StudioPath(
-		text.endsWith(u'\n') ? text.chopped(1) : text);
+	const auto input = text.endsWith(u'\n') ? text.chopped(1) : text;
+	const auto path = Platform::File::StudioPath(input);
 	if (path.isEmpty()) {
+		Test::AddRejectedPathAction(menu, text, input);
 		return;
 	}
 	using Action = Platform::File::StudioPathAction;

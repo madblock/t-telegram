@@ -6,12 +6,14 @@ Tasks 001 and 002 established the historical preservation baseline. The mileston
 
 The user accepted TT-001, TT-002, TT-003 and TT-005 after all 21 applicable manual checks passed, including profile compatibility, modifier gestures, external video opening and asynchronous reveal. TT-004 remains unaccepted. In the compiled B02 executable, selecting a path in message text did not offer **Open** or **Show in Folder**. [Build result](BUILD.md#b02-manual-incremental-debug-build)
 
+In the Debug build, first select ordinary words and choose **Not a path, copy debug info**. This confirms that the updated selection menu is active. The action copies a JSON report with the menu owner, selected text, parser input and its UTF-8 bytes. Repeat with the failing path. Seeing the diagnostic confirms the parser rejected that input. If only **Copy Selected Text** appears, record the menu items so the selection route can be traced. The diagnostic is excluded from Release.
+
 After the next manual Debug x64 build, check the following.
 
 1. In a regular chat, put a plain-text UNC path on the middle line of a three-line message. Select that line, right-click within it and check for **Open** and **Show in Folder** alongside **Copy Selected Text**. Repeat with the line ending included. Selecting either neighboring line together with the path should hide both path actions.
 2. In a regular chat and a replies thread, select a complete absolute path to a benign file containing spaces. Right-click inside the highlight. Verify **Open** opens that file and **Show in Folder** selects it in Explorer. Repeat with a directory ending in a backslash. For a path used as the label of a hyperlink, verify the action targets the visible path.
 3. On the trusted share, try a mixed-case approved suffix such as `.BGeO.Sc` and a production project file with an unlisted suffix. Both should reveal directly. Only the approved file should open without confirmation. Outside the trusted root, both actions should ask first.
-4. Select ordinary words, select an entire message as an item, and right-click outside a path selection. The extra actions should be absent. Verify the same for copy-restricted content. A syntactically valid missing path should still offer both actions on right-click.
+4. Select ordinary words and verify that the Debug diagnostic appears in place of **Open** and **Show in Folder**. Check that all three entries are absent for whole-message selection, a click outside the selection, and copy-restricted content. A syntactically valid missing path should still offer **Open** and **Show in Folder**.
 
 ## Milestone coverage
 
