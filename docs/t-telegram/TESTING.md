@@ -4,13 +4,13 @@ Tasks 001 and 002 established the historical preservation baseline. The mileston
 
 ## B02 restored customizations
 
-The user accepted TT-001, TT-002, TT-003 and TT-005 after all 21 applicable manual checks passed, including profile compatibility, modifier gestures, external video opening and asynchronous reveal. TT-004 remains unaccepted. In the compiled B02 executable, selecting a path in message text did not offer **Open** or **Show in Folder**. [Build result](BUILD.md#b02-manual-incremental-debug-build)
+The user compiled and tested the corrected Windows Debug x64 build and accepted TT-001 through TT-005. Recognized selected paths offer **Open** and **Show in Folder**. **Copy debug info** works for recognized paths and ordinary selections. [Build result](BUILD.md#b02-manual-incremental-debug-build)
 
 In Windows Debug, select ordinary words or a path in a chat and choose **Copy debug info**. The JSON includes the menu owner, visible and clipboard text, and whether the path parser recognized the selection, rejected it, or was never called. When called, its exact input, UTF-8 bytes and normalized result are included.
 
-For an identified message the report includes the chat type, forum flag, message and media kind, document MIME type when available, and message entity count. Compare the selected entity count and generated clipboard HTML with the literal tag-like text flags. Telegram entities preserve formatting such as bold or code. They do not identify which markup syntax the author typed. The diagnostic is excluded from Release.
+For an identified message the report includes the chat type, forum flag, message and media kind, document MIME type when available, and message entity count. Compare the selected entity count and generated clipboard HTML with the literal tag-like text flags. Telegram entities preserve formatting such as bold or code. They do not identify which markup syntax the author typed. Keep this Windows Debug diagnostic available permanently and extend the report when useful. Release builds exclude it.
 
-After the next manual Debug x64 build, check the following.
+Regression checks for later changes to the menu or parser:
 
 1. In a regular chat, put a plain-text UNC path on the middle line of a three-line message. Select that line, right-click within it and check for **Open** and **Show in Folder** alongside **Copy Selected Text**. Repeat with the line ending included. Selecting either neighboring line together with the path should hide both path actions.
 2. In a regular chat and a replies thread, select a complete absolute path to a benign file containing spaces. Right-click inside the highlight. Verify **Open** opens that file and **Show in Folder** selects it in Explorer. Repeat with a directory ending in a backslash. For a path used as the label of a hyperlink, verify the action targets the visible path.

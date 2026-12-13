@@ -3,7 +3,7 @@
 ## Task 004 · Upstream integration and restored customizations
 
 - Integrated the exact qualified Telegram Desktop 7.5.3 commit with both histories intact. Ported TT-001 through TT-005 in separate commits, including display/storage separation, probe-free Windows path gestures and deferred media reveal. [Source and commit inventory](CUSTOMIZATIONS.md#task-004-port-to-telegram-desktop-753)
-- B02 compiled in Visual Studio Debug x64. The user accepted TT-001, TT-002, TT-003 and TT-005. Corrected the selected-path menu and finalized the Windows direct-open list for the next manual build. TT-004 acceptance is pending. [Acceptance record](TESTING.md#b02-restored-customizations)
+- The user compiled and tested the corrected Windows Debug x64 build and accepted TT-001 through TT-005. The selected-path menu and permanent Windows Debug selection diagnostic passed manual verification. [Acceptance record](TESTING.md#b02-restored-customizations)
 
 ## Task 003B · Upstream qualification and manual builds
 

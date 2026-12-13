@@ -4,7 +4,7 @@ Task 001 · Windows x64 · 12 December 2026. This is a source inventory. Accepta
 
 ## Task 004 port to Telegram Desktop 7.5.3
 
-**B02 compiled successfully. The user accepted TT-001, TT-002, TT-003 and TT-005. TT-004 awaits a manual rebuild and acceptance.** The table describes the 7.5.3 port. The historical inventory below describes 6.7.5.
+**B02 accepted.** The user compiled and tested the corrected Windows Debug x64 application and accepted TT-001 through TT-005. The table describes the 7.5.3 port. The historical inventory below describes 6.7.5.
 
 | Change | Commit | Implementation and difference from the archive |
 |---|---|---|
@@ -28,7 +28,7 @@ The approved direct-open suffixes are `exr, dpx, png, jpg, jpeg, tif, tiff, mov,
 | Video or GIFV, upstream external viewer off | External | Internal | Reveal |
 | Any eligible media, upstream external viewer on | External | External | Reveal |
 
-**Verification.** The user reported 21 passing checks for the four accepted customizations. [Manual checks for the corrected menu and final suffix list](TESTING.md#b02-restored-customizations)
+**Verification.** The initial 21 passing checks covered four customizations. The user subsequently verified the corrected TT-004 menu and Windows Debug selection diagnostic. [Acceptance record](TESTING.md#b02-restored-customizations)
 
 ## Baseline and scope
 

@@ -10,7 +10,7 @@ Open the configured solution at `H:\TBuild\tdesktop\out\Telegram.slnx` in Visual
 
 The user built B02 successfully in Visual Studio. The final Debug x64 invocation took **06:39.437**. Visual Studio reported 16 succeeded, 0 failed, 45 up-to-date and 0 skipped. The user copied the executable to `C:\PROGRAMS\T-Telegram\Telegram.exe` and confirmed normal startup with the existing profile.
 
-The selected-path menu correction and final Windows extension list are ready for the next manual incremental build. [B02 acceptance](TESTING.md#b02-restored-customizations)
+The user subsequently compiled and tested the corrected Debug x64 build and accepted all five legacy customizations. [B02 acceptance](TESTING.md#b02-restored-customizations)
 
 ## Future Release qualification
 
