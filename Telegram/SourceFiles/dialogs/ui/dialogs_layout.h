@@ -10,6 +10,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "dialogs/ui/dialogs_quick_action_context.h"
 #include "ui/cached_round_corners.h"
 
+class QPainter;
+
 namespace style {
 struct DialogRow;
 struct VerifiedBadge;
@@ -23,6 +25,7 @@ namespace Data {
 class Forum;
 class Folder;
 class Thread;
+class CommunityInfo;
 } // namespace Data
 
 namespace Dialogs {
@@ -61,6 +64,7 @@ struct PaintContext {
 	TopicJumpCache *topicJumpCache = nullptr;
 	Data::Folder *folder = nullptr;
 	Data::Forum *forum = nullptr;
+	Data::CommunityInfo *community = nullptr;
 	required<QBrush> currentBg;
 	FilterId filter = 0;
 	float64 topicsExpanded = 0.;
@@ -74,6 +78,7 @@ struct PaintContext {
 	bool search = false;
 	bool narrow = false;
 	bool displayUnreadInfo = false;
+	bool insideCommunity = false;
 };
 
 extern const char kOptionDialogsMuteIcon[];
@@ -89,12 +94,12 @@ extern const char kOptionDialogsMuteIcon[];
 class RowPainter {
 public:
 	static void Paint(
-		Painter &p,
+		QPainter &p,
 		not_null<const Row*> row,
 		VideoUserpic *videoUserpic,
 		const PaintContext &context);
 	static void Paint(
-		Painter &p,
+		QPainter &p,
 		not_null<const FakeRow*> row,
 		const PaintContext &context);
 	static QRect SendActionAnimationRect(
@@ -103,10 +108,13 @@ public:
 		QRect rect,
 		int fullWidth,
 		bool textUpdated);
+
 };
 
+[[nodiscard]] int CollapsedRowTextBaseline();
+
 void PaintCollapsedRow(
-	Painter &p,
+	QPainter &p,
 	const BasicRow &row,
 	Data::Folder *folder,
 	const QString &text,

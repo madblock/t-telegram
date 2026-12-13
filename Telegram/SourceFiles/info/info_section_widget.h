@@ -19,6 +19,7 @@ namespace Info {
 class Memento;
 class MoveMemento;
 class Controller;
+class Section;
 class WrapWidget;
 enum class Wrap;
 
@@ -33,7 +34,9 @@ public:
 		QWidget *parent,
 		not_null<Window::SessionController*> window,
 		Wrap wrap,
-		not_null<MoveMemento*> memento);
+		not_null<MoveMemento*> memento,
+		const QRect &geometry);
+	~SectionWidget();
 
 	Dialogs::RowDescriptor activeChat() const override;
 
@@ -44,6 +47,7 @@ public:
 	bool showInternal(
 		not_null<Window::SectionMemento*> memento,
 		const Window::SectionShow &params) override;
+	bool showBackInternal() override;
 	std::shared_ptr<Window::SectionMemento> createMemento() override;
 
 	object_ptr<Ui::LayerWidget> moveContentToLayer(
@@ -71,5 +75,9 @@ private:
 	std::unique_ptr<Window::ConnectionState> _connecting;
 
 };
+
+[[nodiscard]] bool LayerForbidden(
+	not_null<Window::SessionController*> window,
+	const Section &section);
 
 } // namespace Info

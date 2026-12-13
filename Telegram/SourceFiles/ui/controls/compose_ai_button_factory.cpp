@@ -9,10 +9,16 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "base/options.h"
 #include "boxes/compose_ai_box.h"
+#include "chat_helpers/message_field.h"
+#include "core/mime_type.h"
+#include "data/data_ai_compose_tones.h"
+#include "data/data_premium_limits.h"
+#include "data/data_session.h"
 #include "history/view/controls/history_view_compose_ai_button.h"
 #include "lang/lang_keys.h"
-#include "main/main_app_config.h"
 #include "main/main_session.h"
+#include "ui/chat/attach/attach_prepare.h"
+#include "ui/text/text.h"
 #include "ui/text/text_entity.h"
 #include "ui/widgets/fields/input_field.h"
 
@@ -28,13 +34,19 @@ base::options::toggle HideAiButtonOption({
 	.description = "Hide the AI Tools button in message compose fields.",
 });
 
-bool HasEnoughLinesForAi(
+bool CanComposeWithAi(
 		not_null<Main::Session*> session,
 		not_null<Ui::InputField*> field) {
 	if (HideAiButtonOption.value()
-		|| session->appConfig().aiComposeStyles().empty()) {
+		|| session->data().aiComposeTones().list().empty()) {
 		return false;
 	}
+	return HasSendText(field);
+}
+
+bool HasEnoughLinesForAi(
+		not_null<Main::Session*> session,
+		not_null<Ui::InputField*> field) {
 	const auto &style = field->st().style;
 	const auto lineHeight = style.lineHeight
 		? style.lineHeight
@@ -43,7 +55,82 @@ bool HasEnoughLinesForAi(
 	const auto contentHeight = field->height()
 		- margins.top()
 		- margins.bottom();
-	return contentHeight >= (3 * lineHeight);
+	if (contentHeight < (3 * lineHeight)) {
+		return false;
+	}
+	const auto limit = Data::PremiumLimits(session).messageLengthCurrent();
+	return (field->getLastText().size() <= limit)
+		&& CanComposeWithAi(session, field);
+}
+
+bool HasEnoughLinesForExpand(not_null<Ui::InputField*> field) {
+	const auto &style = field->st().style;
+	const auto lineHeight = style.lineHeight
+		? style.lineHeight
+		: style.font->height;
+	const auto margins = field->fullTextMargins();
+	const auto contentHeight = field->height()
+		- margins.top()
+		- margins.bottom();
+	if (contentHeight < (3 * lineHeight)) {
+		return false;
+	}
+	const auto &text = field->getLastText();
+	for (const auto &ch : text) {
+		if (!Text::IsTrimmed(ch) && !Text::IsReplacedBySpace(ch)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+PreparedList PrepareTextAsFile(const QString &text) {
+	auto content = text.toUtf8();
+	auto result = PreparedList();
+	auto file = PreparedFile(QString());
+	file.content = content;
+	file.displayName = u"message.txt"_q;
+	file.size = content.size();
+	file.information = std::make_unique<PreparedFileInformation>();
+	file.information->filemime = u"text/plain"_q;
+	result.files.push_back(std::move(file));
+	return result;
+}
+
+constexpr auto kSendAsFilePasteMultiplier = 8;
+
+int SendAsFilePasteThreshold(not_null<Main::Session*> session) {
+	return kSendAsFilePasteMultiplier
+		* Data::PremiumLimits(session).messageLengthCurrent();
+}
+
+LargeTextPasteResult CheckLargeTextPaste(
+		not_null<Main::Session*> session,
+		not_null<Ui::InputField*> field,
+		not_null<const QMimeData*> data) {
+	if (data->hasImage()) {
+		return {};
+	}
+	const auto pasteText = Core::ReadMimeText(data);
+	if (pasteText.isEmpty()) {
+		return {};
+	}
+	const auto cursor = field->textCursor();
+	const auto currentText = field->getLastText();
+	const auto selStart = cursor.selectionStart();
+	const auto selEnd = cursor.selectionEnd();
+	const auto resultingSize = currentText.size()
+		- (selEnd - selStart)
+		+ pasteText.size();
+	if (resultingSize < SendAsFilePasteThreshold(session)) {
+		return {};
+	}
+	return {
+		.exceeds = true,
+		.resultingText = currentText.mid(0, selStart)
+			+ pasteText
+			+ currentText.mid(selEnd),
+	};
 }
 
 void UpdateCaptionAiButtonGeometry(

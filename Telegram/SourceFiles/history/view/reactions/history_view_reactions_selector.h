@@ -15,6 +15,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/effects/round_area_with_shadow.h"
 #include "ui/rp_widget.h"
 
+class QPainter;
+
 namespace Data {
 struct Reaction;
 struct ReactionId;
@@ -86,17 +88,8 @@ public:
 		Fn<void(bool fast)> close,
 		IconFactory iconFactory = nullptr,
 		Fn<bool()> paused = nullptr,
-		bool child = false);
-#if 0 // not ready
-	Selector(
-		not_null<QWidget*> parent,
-		const style::EmojiPan &st,
-		std::shared_ptr<ChatHelpers::Show> show,
-		ChatHelpers::EmojiListMode mode,
-		std::vector<DocumentId> recent,
-		Fn<void(bool fast)> close,
-		bool child = false);
-#endif
+		bool child = false,
+		QWidget *mediaPreviewParent = nullptr);
 	~Selector();
 
 	[[nodiscard]] bool useTransparency() const;
@@ -111,8 +104,12 @@ public:
 	[[nodiscard]] int countAppearedWidth(float64 progress) const;
 	void setSpecialExpandTopSkip(int skip);
 	void setBubbleUp(bool bubbleUp);
+	void setExpandDown(bool expandDown);
+	void setLowersAfterAppearance(bool low);
 	void initGeometry(int innerTop);
+	[[nodiscard]] int collapsedTopInParent() const;
 	void beforeDestroy();
+	void enableMenuKeyboardNavigation();
 
 	void setOpaqueHeightExpand(int expand, Fn<void(int)> apply);
 
@@ -132,6 +129,13 @@ public:
 
 private:
 	static constexpr int kFramesCount = 32;
+
+	struct KeyboardNavigationState {
+		int index = -1;
+		QPoint pointerPosition;
+		bool enabled = false;
+		bool expanding = false;
+	};
 
 	struct ExpandingRects {
 		QRect categories;
@@ -154,9 +158,12 @@ private:
 		IconFactory iconFactory,
 		Fn<bool()> paused,
 		Fn<void(bool fast)> close,
-		bool child);
+		bool child,
+		QWidget *mediaPreviewParent);
 
+	void showEvent(QShowEvent *e) override;
 	void paintEvent(QPaintEvent *e) override;
+	bool eventFilter(QObject *obj, QEvent *e) override;
 	void mouseMoveEvent(QMouseEvent *e) override;
 	void leaveEventHook(QEvent *e) override;
 	void mousePressEvent(QMouseEvent *e) override;
@@ -164,7 +171,7 @@ private:
 
 	void paintAppearing(QPainter &p);
 	void paintCollapsed(QPainter &p);
-	void paintExpanding(Painter &p, float64 progress);
+	void paintExpanding(QPainter &p, float64 progress);
 	void paintExpandingBg(QPainter &p, const ExpandingRects &rects);
 	void paintFadingExpandIcon(QPainter &p, float64 progress);
 	void paintExpanded(QPainter &p);
@@ -176,8 +183,13 @@ private:
 
 	[[nodiscard]] int recentCount() const;
 	[[nodiscard]] int countSkipLeft() const;
+	[[nodiscard]] bool inVisibleArea(QPoint position) const;
 	[[nodiscard]] int lookupSelectedIndex(QPoint position) const;
 	void setSelected(int index);
+	void activateStripSelection();
+	void paintKeyboardSelection(QPainter &p);
+	[[nodiscard]] bool handleMenuKey(QWidget *target, QKeyEvent *e);
+	void moveGridSelection(int key);
 
 	void expand();
 	void cacheExpandIcon();
@@ -194,6 +206,7 @@ private:
 	const std::vector<DocumentId> _recent;
 	const ChatHelpers::EmojiListMode _listMode;
 	const Fn<bool()> _paused;
+	QWidget *_mediaPreviewParent = nullptr;
 	Fn<void()> _jumpedToPremium;
 	Ui::RoundAreaWithShadow _cachedRound;
 	std::unique_ptr<Strip> _strip;
@@ -237,6 +250,8 @@ private:
 	int _skipx = 0;
 	int _skipy = 0;
 	int _pressed = -1;
+	KeyboardNavigationState _keyboard;
+	crl::time _shownAt = 0;
 	bool _useTransparency = false;
 	bool _appearing = false;
 	bool _toggling = false;
@@ -246,7 +261,9 @@ private:
 	bool _small = false;
 	bool _over = false;
 	bool _low = false;
+	bool _lowersAfterAppearance = false;
 	bool _bubbleUp = false;
+	bool _expandDown = false;
 
 };
 
@@ -255,25 +272,6 @@ enum class AttachSelectorResult {
 	Failed,
 	Attached,
 };
-
-#if 0 // not ready
-AttachSelectorResult MakeJustSelectorMenu(
-	not_null<Ui::PopupMenu*> menu,
-	not_null<Window::SessionController*> controller,
-	QPoint desiredPosition,
-	ChatHelpers::EmojiListMode mode,
-	std::vector<DocumentId> recent,
-	Fn<void(ChosenReaction)> chosen);
-#endif
-
-AttachSelectorResult AttachSelectorToMenu(
-	not_null<Ui::PopupMenu*> menu,
-	not_null<Window::SessionController*> controller,
-	QPoint desiredPosition,
-	not_null<HistoryItem*> item,
-	Fn<void(ChosenReaction)> chosen,
-	TextWithEntities about,
-	IconFactory iconFactory = nullptr);
 
 [[nodiscard]] auto AttachSelectorToMenu(
 	not_null<Ui::PopupMenu*> menu,

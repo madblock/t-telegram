@@ -22,6 +22,7 @@ class SessionShow;
 
 namespace Ui {
 class PopupMenu;
+class Show;
 enum class ReportReason;
 } // namespace Ui
 
@@ -58,7 +59,25 @@ base::unique_qptr<Ui::PopupMenu> FillContextMenu(
 	not_null<ListWidget*> list,
 	const ContextMenuRequest &request);
 
+void PopupAtHighlightedMessage(
+	not_null<Ui::PopupMenu*> menu,
+	not_null<QWidget*> list,
+	QRect messageBounds,
+	bool rightAligned,
+	std::optional<int> reactionTop = std::nullopt);
+
 void InsertPollHiddenResultsLabel(not_null<Ui::PopupMenu*> menu);
+void InsertPollVoteRestrictionsLabel(
+	not_null<Ui::PopupMenu*> menu,
+	not_null<HistoryItem*> item,
+	not_null<PollData*> poll);
+
+void AddPostLinkAction(
+	not_null<Ui::PopupMenu*> menu,
+	not_null<Window::SessionController*> controller,
+	not_null<HistoryItem*> item,
+	Context context,
+	Fn<void()> copied = nullptr);
 
 void CopyPostLink(
 	not_null<Window::SessionController*> controller,
@@ -78,6 +97,7 @@ void FillPollOptionPage(
 	not_null<Data::Session*> owner,
 	FullMsgId itemId,
 	const QByteArray &pollOption,
+	not_null<Window::SessionController*> controller,
 	Fn<void()> replyToOption = nullptr);
 
 void AttachPollOptionTabs(
@@ -93,7 +113,12 @@ void AddPollActions(
 	not_null<HistoryItem*> item,
 	Context context,
 	not_null<Window::SessionController*> controller,
-	bool skipRetractVote = false);
+	bool skipRetractVote = false,
+	bool skipViewStats = false);
+void AddGiftMessageAction(
+	not_null<Ui::PopupMenu*> menu,
+	not_null<HistoryItem*> item,
+	not_null<Window::SessionController*> controller);
 void AddSaveSoundForNotifications(
 	not_null<Ui::PopupMenu*> menu,
 	not_null<HistoryItem*> item,
@@ -130,8 +155,8 @@ void AddCopyFilename(
 enum class EmojiPacksSource {
 	Message,
 	Reaction,
-	Reactions,
 	Tag,
+	PollOption,
 };
 [[nodiscard]] std::vector<StickerSetIdentifier> CollectEmojiPacks(
 	not_null<HistoryItem*> item,
@@ -150,6 +175,13 @@ void AddSelectRestrictionAction(
 	not_null<Ui::PopupMenu*> menu,
 	not_null<HistoryItem*> item,
 	bool addIcon);
+void AddEphemeralMessageActions(
+	not_null<Ui::PopupMenu*> menu,
+	std::shared_ptr<Ui::Show> show,
+	not_null<HistoryItem*> item);
+void AddEphemeralAboutAction(
+	not_null<Ui::PopupMenu*> menu,
+	not_null<HistoryItem*> item);
 
 [[nodiscard]] TextWithEntities TransribedText(not_null<HistoryItem*> item);
 

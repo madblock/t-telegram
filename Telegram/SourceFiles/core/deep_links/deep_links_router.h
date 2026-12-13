@@ -17,9 +17,14 @@ public:
 
 	[[nodiscard]] bool tryHandle(
 		Window::SessionController *controller,
-		const QString &command);
+		const QString &command,
+		PreviewHandlers preview);
 
 	void add(const QString &section, Entry entry);
+
+	[[nodiscard]] std::optional<QString> findPath(
+		const QString &section,
+		Fn<bool(const Action &action)> matches) const;
 
 private:
 	struct DispatchResult {
@@ -36,6 +41,10 @@ private:
 	[[nodiscard]] Result executeAction(
 		const Action &action,
 		const Context &ctx);
+	[[nodiscard]] Result openSettings(
+		const Context &ctx,
+		::Settings::Type section,
+		const QString &controlId);
 
 	void showUnsupportedMessage(
 		Window::SessionController *controller,

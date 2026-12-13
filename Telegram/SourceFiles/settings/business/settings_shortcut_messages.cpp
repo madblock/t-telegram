@@ -19,8 +19,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/file_utilities.h"
 #include "core/mime_type.h"
 #include "data/business/data_shortcut_messages.h"
+#include "data/components/recent_inline_bots.h"
 #include "data/data_chat_participant_status.h"
-#include "data/data_message_reaction_id.h"
 #include "data/data_premium_limits.h"
 #include "data/data_session.h"
 #include "data/data_user.h"
@@ -38,7 +38,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "lang/lang_numbers_animation.h"
 #include "main/main_account.h"
-#include "main/main_app_config.h"
 #include "main/main_session.h"
 #include "menu/menu_send.h"
 #include "settings/business/settings_quick_replies.h"
@@ -51,21 +50,21 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/chat/attach/attach_send_files_way.h"
 #include "ui/chat/chat_style.h"
 #include "ui/chat/chat_theme.h"
-#include "ui/controls/jump_down_button.h"
-#include "ui/text/format_values.h"
-#include "ui/text/text_utilities.h"
 #include "ui/widgets/menu/menu_add_action_callback.h"
 #include "ui/widgets/scroll_area.h"
-#include "ui/painter.h"
+#include "ui/screen_reader_mode.h"
 #include "window/themes/window_theme.h"
 #include "window/section_widget.h"
 #include "window/window_peer_menu.h"
 #include "window/window_session_controller.h"
+
 #include "styles/style_boxes.h"
-#include "styles/style_chat_helpers.h"
 #include "styles/style_chat.h"
-#include "styles/style_menu_icons.h"
+#include "styles/style_chat_helpers.h"
 #include "styles/style_layers.h"
+#include "styles/style_menu_icons.h"
+
+#include <QtGui/QPainter>
 
 namespace Settings {
 namespace {
@@ -93,6 +92,7 @@ public:
 
 	[[nodiscard]] rpl::producer<QString> title() override;
 	[[nodiscard]] rpl::producer<> sectionShowBack() override;
+	bool processChosenSticker(ChatHelpers::FileChosen &&chosen) override;
 	void setInnerFocus() override;
 
 	rpl::producer<Info::SelectedItems> selectedListValue() override;
@@ -161,7 +161,7 @@ private:
 		FullMsgId context,
 		bool showInMediaView) override;
 	void listPaintEmpty(
-		Painter &p,
+		QPainter &p,
 		const Ui::ChatPaintContext &context) override;
 	QString listElementAuthorRank(not_null<const Element*> view) override;
 	bool listElementHideTopicButton(not_null<const Element*> view) override;
@@ -236,7 +236,9 @@ private:
 		not_null<HistoryItem*> item,
 		Api::SendOptions options,
 		mtpRequestId *const saveEditMsgRequestId,
-		bool spoilered);
+		bool spoilered,
+		Api::VideoCoverEdit videoCover,
+		std::shared_ptr<Api::AlbumOrder> albumOrder);
 	void chooseAttach(std::optional<bool> overrideSendImagesAsPhotos);
 	[[nodiscard]] FullReplyTo replyTo() const;
 	void doSetInnerFocus();
@@ -265,6 +267,7 @@ private:
 	QPointer<ListWidget> _inner;
 	std::unique_ptr<Ui::RpWidget> _controlsWrap;
 	std::unique_ptr<ComposeControls> _composeControls;
+	QPointer<SendFilesBox> _sendFilesBox;
 	rpl::event_stream<> _showBackRequests;
 	bool _skipScrollEvent = false;
 
@@ -370,6 +373,10 @@ ShortcutMessages::ShortcutMessages(
 		&controller->session(),
 		static_cast<ListDelegate*>(this));
 	_inner->overrideChatMode(ElementChatMode::Default);
+	const auto inner = _inner.data();
+	Tgw::ListScroll::WatchInput(
+		_scroll,
+		crl::guard(inner, [=] { Tgw::ListScroll::Input(inner); }));
 
 	_scroll->sizeValue() | rpl::filter([](QSize size) {
 		return !size.isEmpty();
@@ -406,7 +413,16 @@ ShortcutMessages::ShortcutMessages(
 	}, lifetime());
 }
 
-ShortcutMessages::~ShortcutMessages() = default;
+ShortcutMessages::~ShortcutMessages() {
+	// The Info host may already be half deleted, so don't restore the text.
+	if (const auto box = _sendFilesBox.data()) {
+		box->setCancelledCallback(nullptr);
+		box->closeBox();
+	}
+	if (_composeControls) {
+		_composeControls->closeSendAsFileBox(false);
+	}
+}
 
 void ShortcutMessages::refreshEmptyText() {
 	const auto &shortcut = _shortcut.current();
@@ -646,6 +662,8 @@ void ShortcutMessages::setupComposeControls() {
 	});
 	_composeControls->setHistory({
 		.history = _history.get(),
+		.lookupView = _inner->viewLookup(),
+		.sendActionFactory = [=] { return prepareSendAction({}); },
 		.writeRestriction = std::move(writeRestriction),
 	});
 
@@ -675,7 +693,13 @@ void ShortcutMessages::setupComposeControls() {
 		if (const auto item = _session->data().message(data.fullId)) {
 			if (item->isBusinessShortcut()) {
 				const auto spoiler = data.spoilered;
-				edit(item, data.options, saveEditMsgRequestId, spoiler);
+				edit(
+					item,
+					data.options,
+					saveEditMsgRequestId,
+					spoiler,
+					data.videoCover,
+					data.albumOrder);
 			}
 		}
 	}, lifetime());
@@ -690,6 +714,12 @@ void ShortcutMessages::setupComposeControls() {
 			chooseAttach(overrideCompress);
 		});
 	}, lifetime());
+
+	_composeControls->setSendAsFileConfirmed(crl::guard(this, [=](
+			std::shared_ptr<Ui::PreparedBundle> bundle,
+			Api::SendOptions options) {
+		sendingFilesConfirmed(std::move(bundle), options);
+	}));
 
 	_composeControls->fileChosen(
 	) | rpl::on_next([=](ChatHelpers::FileChosen data) {
@@ -728,6 +758,7 @@ void ShortcutMessages::setupComposeControls() {
 		}
 	}, lifetime());
 
+	_composeControls->setPasteToastParent(_scroll.get());
 	_composeControls->setMimeDataHook([=](
 			not_null<const QMimeData*> data,
 			Ui::InputField::MimeAction action) {
@@ -759,7 +790,7 @@ void ShortcutMessages::setupComposeControls() {
 
 	_composeControls->height(
 	) | rpl::on_next([=](int height) {
-		const auto wasMax = (_scroll->scrollTopMax() == _scroll->scrollTop());
+		const auto wasMax = (_scroll->scrollTop() >= _scroll->scrollTopMax());
 		_controlsWrap->resize(width(), height - st::boxRadius);
 		updateComposeControlsPosition();
 		if (wasMax) {
@@ -899,7 +930,8 @@ void ShortcutMessages::listSelectionChanged(SelectedItems &&items) {
 	}) | ranges::to_vector;
 	_selectedItems = std::move(value);
 
-	if (items.empty()) {
+	if (items.empty()
+		&& !(_inner->hasFocus() && Ui::ScreenReaderModeActive())) {
 		doSetInnerFocus();
 	}
 }
@@ -1011,7 +1043,7 @@ void ShortcutMessages::listOpenDocument(
 }
 
 void ShortcutMessages::listPaintEmpty(
-		Painter &p,
+		QPainter &p,
 		const Ui::ChatPaintContext &context) {
 	Expects(_emptyIcon != nullptr);
 
@@ -1182,6 +1214,7 @@ void ShortcutMessages::sendVoice(ComposeControls::VoiceToSend &&data) {
 		data.waveform,
 		data.duration,
 		data.video,
+		data.videoSource,
 		std::move(action));
 
 	_composeControls->cancelReplyMessage();
@@ -1190,6 +1223,7 @@ void ShortcutMessages::sendVoice(ComposeControls::VoiceToSend &&data) {
 }
 
 void ShortcutMessages::send(Api::SendOptions options) {
+	options.fromStickerSet = _composeControls->hasEmojiFromPack();
 	if (showPremiumRequired()) {
 		return;
 	}
@@ -1210,7 +1244,9 @@ void ShortcutMessages::edit(
 		not_null<HistoryItem*> item,
 		Api::SendOptions options,
 		mtpRequestId *const saveEditMsgRequestId,
-		bool spoilered) {
+		bool spoilered,
+		Api::VideoCoverEdit videoCover,
+		std::shared_ptr<Api::AlbumOrder> albumOrder) {
 	if (*saveEditMsgRequestId) {
 		return;
 	}
@@ -1222,19 +1258,20 @@ void ShortcutMessages::edit(
 	const auto hasMediaWithCaption = item
 		&& item->media()
 		&& item->media()->allowsEditCaption();
-	const auto maxCaptionSize = !hasMediaWithCaption
-		? MaxMessageSize
-		: Data::PremiumLimits(_session).captionLengthCurrent();
-	if (!TextUtilities::CutPart(sending, left, maxCaptionSize)
+	const auto limits = Data::PremiumLimits(_session);
+	const auto maxTextSize = hasMediaWithCaption
+		? limits.captionLengthCurrent()
+		: limits.messageLengthCurrent();
+	if (!TextUtilities::CutPart(sending, left, maxTextSize)
 		&& !hasMediaWithCaption) {
 		if (item) {
-			_controller->show(Box<DeleteMessagesBox>(item, false));
+			_controller->show(Box<DeleteMessagesBox>(item));
 		} else {
 			doSetInnerFocus();
 		}
 		return;
 	} else if (!left.text.isEmpty()) {
-		const auto remove = originalLeftSize - maxCaptionSize;
+		const auto remove = originalLeftSize - maxTextSize;
 		_controller->showToast(
 			tr::lng_edit_limit_reached(tr::now, lt_count, remove));
 		return;
@@ -1259,7 +1296,10 @@ void ShortcutMessages::edit(
 			*saveEditMsgRequestId = 0;
 		}
 
-		if (ranges::contains(Api::kDefaultEditMessagesErrors, error)) {
+		if (error == Api::kAlbumOrderFailed) {
+			_controller->showToast(
+				tr::lng_unconfirmed_auth_review_failed(tr::now));
+		} else if (ranges::contains(Api::kDefaultEditMessagesErrors, error)) {
 			_controller->showToast(tr::lng_edit_error(tr::now));
 		} else if (error == u"MESSAGE_NOT_MODIFIED"_q) {
 			_composeControls->cancelEditMessage();
@@ -1279,7 +1319,9 @@ void ShortcutMessages::edit(
 		options,
 		crl::guard(this, done),
 		crl::guard(this, fail),
-		spoilered);
+		spoilered,
+		videoCover,
+		albumOrder);
 
 	_composeControls->hidePanelsAnimated();
 	doSetInnerFocus();
@@ -1335,10 +1377,12 @@ bool ShortcutMessages::confirmSendingFiles(
 		_history->peer,
 		Api::SendType::Normal,
 		SendMenu::Details());
+	_sendFilesBox = box.data();
 
 	box->setConfirmedCallback(crl::guard(this, [=](
 			std::shared_ptr<Ui::PreparedBundle> bundle,
-			Api::SendOptions options) {
+			Api::SendOptions options,
+			FullReplyTo) {
 		sendingFilesConfirmed(std::move(bundle), options);
 	}));
 	box->setCancelledCallback(_composeControls->restoreTextCallback(
@@ -1440,6 +1484,14 @@ void ShortcutMessages::finishSending() {
 	showAtEnd();
 }
 
+bool ShortcutMessages::processChosenSticker(ChatHelpers::FileChosen &&chosen) {
+	if (!_composeControls) {
+		return false;
+	}
+	_composeControls->processChosenSticker(std::move(chosen));
+	return true;
+}
+
 void ShortcutMessages::showAtEnd() {
 	showAtPosition(Data::MaxMessagePosition);
 }
@@ -1465,6 +1517,7 @@ bool ShortcutMessages::sendExistingDocument(
 		document,
 		localId);
 
+	_composeControls->clearFieldAfterStickerSend();
 	_composeControls->cancelReplyMessage();
 	finishSending();
 	return true;
@@ -1522,17 +1575,7 @@ void ShortcutMessages::sendInlineResult(
 	//_saveDraftStart = crl::now();
 	//onDraftSave();
 
-	auto &bots = cRefRecentInlineBots();
-	const auto index = bots.indexOf(bot);
-	if (index) {
-		if (index > 0) {
-			bots.removeAt(index);
-		} else if (bots.size() >= RecentInlineBotsLimit) {
-			bots.resize(RecentInlineBotsLimit - 1);
-		}
-		bots.push_front(bot);
-		bot->session().local().writeRecentHashtagsAndBots();
-	}
+	bot->session().recentInlineBots().bump(bot);
 	finishSending();
 }
 

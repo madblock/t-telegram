@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/timer.h"
 #include "base/weak_ptr.h"
 #include "dialogs/dialogs_key.h"
+#include "menu/menu_send_details.h"
 #include "mtproto/sender.h"
 #include "ui/chat/attach/attach_bot_webview.h"
 #include "ui/rp_widget.h"
@@ -84,11 +85,12 @@ struct AttachWebViewBot {
 };
 
 struct WebViewSourceButton {
+	QByteArray url;
 	bool simple = false;
 
 	friend inline bool operator==(
-		WebViewSourceButton,
-		WebViewSourceButton) = default;
+		const WebViewSourceButton &,
+		const WebViewSourceButton &) = default;
 };
 
 struct WebViewSourceSwitch {
@@ -173,6 +175,29 @@ struct WebViewSourceAgeVerification {
 	}
 };
 
+struct WebViewResultData {
+	QString url;
+	uint64 queryId = 0;
+	bool fullscreen = false;
+	bool fullsize = false;
+	bool sameOrigin = false;
+
+	friend inline bool operator==(
+		const WebViewResultData &,
+		const WebViewResultData &) = default;
+};
+
+[[nodiscard]] WebViewResultData ParseWebViewResult(
+	const MTPWebViewResult &result);
+
+struct WebViewSourceJoinChat {
+	uint64 queryId = 0;
+
+	friend inline bool operator==(
+		const WebViewSourceJoinChat &,
+		const WebViewSourceJoinChat &) = default;
+};
+
 struct WebViewSource : std::variant<
 	WebViewSourceButton,
 	WebViewSourceSwitch,
@@ -184,7 +209,8 @@ struct WebViewSource : std::variant<
 	WebViewSourceBotMenu,
 	WebViewSourceGame,
 	WebViewSourceBotProfile,
-	WebViewSourceAgeVerification> {
+	WebViewSourceAgeVerification,
+	WebViewSourceJoinChat> {
 	using variant::variant;
 };
 
@@ -203,6 +229,7 @@ struct WebViewContext {
 	std::optional<Api::SendAction> action;
 	bool fullscreen = false;
 	bool maySkipConfirmation = false;
+	bool maySkipVulnerableWarning = false;
 };
 
 struct WebViewDescriptor {
@@ -239,6 +266,7 @@ private:
 	void requestSimple();
 	void requestMain();
 	void requestApp(bool allowWrite);
+	void requestChatJoin();
 	void requestWithMainMenuDisclaimer();
 	void requestWithMenuAdd();
 	void maybeChooseAndRequestButton(PeerTypes supported);
@@ -252,20 +280,21 @@ private:
 		const QString &appname,
 		const QString &startparam,
 		ConfirmType confirmType);
-	void confirmOpen(Fn<void()> done);
+	void confirmOpen(Fn<void()> done, bool forceConfirmation = false);
 	void confirmAppOpen(
 		bool writeAccess,
 		Fn<void(bool allowWrite)> done,
 		bool forceConfirmation);
 
 	struct ShowArgs {
-		QString url;
+		WebViewResultData result;
 		QString title;
-		uint64 queryId = 0;
-		bool fullscreen = false;
 	};
 	void show(ShowArgs &&args);
 	void showGame();
+	void applyPendingActivation();
+	[[nodiscard]] bool vulnerableWebViewAllowed() const;
+	[[nodiscard]] bool warnVulnerableWebView();
 	void started(uint64 queryId);
 
 	auto nonPanelPaymentFormFactory(
@@ -302,22 +331,40 @@ private:
 		Ui::BotWebView::SendPreparedMessageRequest request) override;
 	void botRequestChat(
 		Ui::BotWebView::RequestChatRequest request) override;
+	void botShareToStory(
+		Ui::BotWebView::ShareStoryRequest request) override;
 	void botSetEmojiStatus(
 		Ui::BotWebView::SetEmojiStatusRequest request) override;
 	void botDownloadFile(
 		Ui::BotWebView::DownloadFileRequest request) override;
+	void botResolveButtonEmoji(
+		Ui::BotWebView::ResolveButtonEmojiRequest request) override;
 	void botVerifyAge(int age) override;
+	void botOpenTermsOfService() override;
 	void botOpenPrivacyPolicy() override;
+	bool botVulnerableWebViewAllowed() override;
+	void botRefusedVulnerableWebView() override;
 	void botClose() override;
 
 	const std::shared_ptr<Ui::Show> _parentShow;
 	const not_null<Main::Session*> _session;
 	const not_null<UserData*> _bot;
 	const WebViewContext _context;
+	// A topic or sublist can be destroyed while the mini app stays open.
+	const base::weak_ptr<Data::Thread> _contextThread;
 	const WebViewButton _button;
 	const WebViewSource _source;
 
+	// Requests that only drive this instance's own UI go through _api, so
+	// that they are cancelled when the instance is destroyed. Requests that
+	// must reach the server even if the mini app closes (sending data,
+	// granting permissions) are sent through _session->api() instead and
+	// must not touch anything owned by this instance in their handlers.
+	MTP::Sender _api;
+
 	std::optional<ShowArgs> _botFullWaitingArgs;
+	bool _vulnerableWebViewConfirmed = false;
+	bool _vulnerableWebViewRefused = false;
 
 	BotAppData *_app = nullptr;
 	QString _appStartParam;
@@ -355,6 +402,11 @@ public:
 		const QString &botUsername,
 		const QString &startCommand,
 		bool fullscreen);
+	void watchJoinChatWebView(
+		uint64 queryId,
+		std::shared_ptr<Ui::Show> show,
+		base::weak_ptr<Window::SessionController> controller,
+		base::weak_ptr<WebViewInstance> instance);
 
 	void cancel();
 
@@ -369,8 +421,6 @@ public:
 		_attachBotsUpdates.fire({});
 	}
 	[[nodiscard]] bool disclaimerAccepted(
-		const AttachWebViewBot &bot) const;
-	[[nodiscard]] bool showMainMenuNewBadge(
 		const AttachWebViewBot &bot) const;
 
 	void removeFromMenu(
@@ -391,7 +441,7 @@ public:
 		not_null<UserData*> bot,
 		Fn<void(AddToMenuResult, PeerTypes supported)> done);
 
-	void close(not_null<WebViewInstance*> instance);
+	bool close(not_null<WebViewInstance*> instance);
 	void closeAll();
 
 	void loadPopularAppBots();
@@ -400,6 +450,9 @@ public:
 	[[nodiscard]] rpl::producer<> popularAppBotsLoaded() const;
 
 private:
+	void destroyDeferred(
+		std::vector<std::unique_ptr<WebViewInstance>> instances);
+
 	void resolveUsername(
 		std::shared_ptr<Ui::Show> show,
 		Fn<void(not_null<PeerData*>)> done);
@@ -443,11 +496,19 @@ private:
 	rpl::event_stream<> _attachBotsUpdates;
 	base::flat_set<not_null<UserData*>> _disclaimerAccepted;
 
+	struct JoinChatWebView {
+		std::shared_ptr<Ui::Show> show;
+		base::weak_ptr<Window::SessionController> controller;
+		base::weak_ptr<WebViewInstance> instance;
+	};
+	base::flat_map<uint64, JoinChatWebView> _joinChatWebViews;
 	std::vector<std::unique_ptr<WebViewInstance>> _instances;
+	std::vector<std::unique_ptr<WebViewInstance>> _closing;
 
 	std::vector<not_null<UserData*>> _popularAppBots;
 	mtpRequestId _popularAppBotsRequestId = 0;
 	rpl::variable<bool> _popularAppBotsLoaded = false;
+	rpl::lifetime _lifetime;
 
 };
 
@@ -456,7 +517,10 @@ private:
 	not_null<Window::SessionController*> controller,
 	not_null<PeerData*> peer,
 	Fn<Api::SendAction()> actionFactory,
-	Fn<void(bool)> attach);
+	Fn<SendMenu::Details()> sendMenuDetails,
+	Fn<void(bool)> attach,
+	Fn<TextWithTags()> composeFieldText = nullptr,
+	Fn<void()> composeFieldMigrated = nullptr);
 
 class MenuBotIcon final : public Ui::RpWidget {
 public:

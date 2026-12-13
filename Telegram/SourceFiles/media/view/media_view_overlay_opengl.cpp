@@ -7,15 +7,16 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "media/view/media_view_overlay_opengl.h"
 
+#include "base/platform/base_platform_info.h"
+#include "core/crash_reports.h"
 #include "data/data_peer_values.h" // AmPremiumValue.
-#include "ui/gl/gl_shader.h"
-#include "ui/painter.h"
-#include "media/stories/media_stories_view.h"
 #include "media/streaming/media_streaming_common.h"
 #include "media/view/media_view_video_stream.h"
 #include "platform/platform_overlay_widget.h"
-#include "base/platform/base_platform_info.h"
-#include "core/crash_reports.h"
+#include "ui/gl/gl_shader.h"
+#include "ui/painter.h"
+
+#include "styles/style_basic.h"
 #include "styles/style_media_view.h"
 
 namespace Media::View {
@@ -29,7 +30,8 @@ constexpr auto kThemePreviewOffset = kRadialLoadingOffset + 4;
 constexpr auto kDocumentBubbleOffset = kThemePreviewOffset + 4;
 constexpr auto kSaveMsgOffset = kDocumentBubbleOffset + 4;
 constexpr auto kChapterOffset = kSaveMsgOffset + 4;
-constexpr auto kFooterOffset = kChapterOffset + 4;
+constexpr auto kSpeedBoostOffset = kChapterOffset + 4;
+constexpr auto kFooterOffset = kSpeedBoostOffset + 4;
 constexpr auto kCaptionOffset = kFooterOffset + 4;
 constexpr auto kGroupThumbsOffset = kCaptionOffset + 4;
 constexpr auto kControlsOffset = kGroupThumbsOffset + 4;
@@ -106,7 +108,9 @@ float roundedCorner() {
 	};
 }
 
-[[nodiscard]] QRectF StoryCropTextureRect(
+} // namespace
+
+QRectF OverlayWidget::Renderer::StoryCropTextureRect(
 		QSizeF imageSize,
 		QSizeF targetSize) {
 	if (imageSize.isEmpty() || targetSize.isEmpty()) {
@@ -133,8 +137,6 @@ float roundedCorner() {
 	}
 	return QRectF(0., 0., 1., 1.);
 }
-
-} // namespace
 
 OverlayWidget::RendererGL::RendererGL(not_null<OverlayWidget*> owner)
 : _owner(owner) {
@@ -168,7 +170,7 @@ OverlayWidget::RendererGL::RendererGL(not_null<OverlayWidget*> owner)
 }
 
 void OverlayWidget::RendererGL::init(QOpenGLFunctions &f) {
-	constexpr auto kQuads = 9;
+	constexpr auto kQuads = 11;
 	constexpr auto kQuadVertices = kQuads * 4;
 	constexpr auto kQuadValues = kQuadVertices * 4;
 	constexpr auto kControlsValues = kControlsCount * kControlValues;
@@ -230,12 +232,13 @@ void OverlayWidget::RendererGL::init(QOpenGLFunctions &f) {
 			FragmentRoundedCorners()
 		}));
 
+	_nv12ChromaFormat = TwoComponentTextureFormat();
 	_nv12Program.emplace();
 	LinkProgram(
 		&*_nv12Program,
 		_texturedVertexShader,
 		FragmentShader({
-			FragmentSampleNV12Texture(),
+			FragmentSampleNV12Texture(_nv12ChromaFormat),
 			FragmentApplyControlsFade(),
 			FragmentRoundedCorners()
 		}));
@@ -273,6 +276,16 @@ void OverlayWidget::RendererGL::init(QOpenGLFunctions &f) {
 
 void OverlayWidget::RendererGL::deinit(QOpenGLFunctions *f) {
 	_textures.destroy(f);
+	for (auto i = 0; i != 3; ++i) {
+		_rgbaSize[i] = QSize();
+		_cacheKeys[i] = 0;
+	}
+	_lumaSize = QSize();
+	_chromaSize = QSize();
+	_chromaSizeV = QSize();
+	_chromaNV12 = false;
+	_trackFrameIndex = 0;
+	_streamedIndex = 0;
 	_imageProgram = std::nullopt;
 	_texturedVertexShader = nullptr;
 	_withTransparencyProgram = std::nullopt;
@@ -385,6 +398,16 @@ void OverlayWidget::RendererGL::paintTransformedVideoFrame(
 			data.alpha,
 			data.alpha);
 		return;
+	} else if (data.format == Streaming::FrameFormat::NativeTexture) {
+		const auto image = _owner->currentVideoFrameImage();
+		if (!image.isNull()) {
+			paintTransformedStaticContent(
+				image,
+				geometry,
+				data.alpha,
+				data.alpha);
+		}
+		return;
 	}
 	Assert(!data.yuv->size.isEmpty());
 	const auto program = (data.format == Streaming::FrameFormat::NV12)
@@ -417,14 +440,14 @@ void OverlayWidget::RendererGL::paintTransformedVideoFrame(
 	_textures.bind(*_f, 4);
 	if (upload) {
 		uploadTexture(
-			nv12 ? GL_RG : GL_ALPHA,
-			nv12 ? GL_RG : GL_ALPHA,
+			nv12 ? _nv12ChromaFormat : GL_ALPHA,
+			nv12 ? _nv12ChromaFormat : GL_ALPHA,
 			yuv->chromaSize,
 			nv12changed ? QSize() : _chromaSize,
 			yuv->u.stride / (nv12 ? 2 : 1),
 			yuv->u.data);
+		_chromaSize = yuv->chromaSize;
 		if (nv12) {
-			_chromaSize = yuv->chromaSize;
 			_f->glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 		}
 		_chromaNV12 = nv12;
@@ -442,10 +465,10 @@ void OverlayWidget::RendererGL::paintTransformedVideoFrame(
 				GL_ALPHA,
 				GL_ALPHA,
 				yuv->chromaSize,
-				_chromaSize,
+				_chromaSizeV,
 				yuv->v.stride,
 				yuv->v.data);
-			_chromaSize = yuv->chromaSize;
+			_chromaSizeV = yuv->chromaSize;
 			_f->glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 		}
 
@@ -537,6 +560,13 @@ void OverlayWidget::RendererGL::paintTransformedStaticContent(
 				stride,
 				data);
 			_rgbaSize[index] = image.size();
+		}
+		if (_f->hasOpenGLFeature(QOpenGLFunctions::NPOTTextureRepeat)) {
+			_f->glGenerateMipmap(GL_TEXTURE_2D);
+			_f->glTexParameteri(
+				GL_TEXTURE_2D,
+				GL_TEXTURE_MIN_FILTER,
+				GL_LINEAR_MIPMAP_LINEAR);
 		}
 	}
 
@@ -694,42 +724,83 @@ void OverlayWidget::RendererGL::paintRadialLoading(
 		QRect inner,
 		bool radial,
 		float64 radialOpacity) {
-	paintUsingRaster(_radialImage, inner, [&](Painter &&p) {
+	const auto paintContent = [&](QPainter &&p) {
 		const auto newInner = QRect(QPoint(), inner.size());
 		_owner->paintRadialLoadingContent(p, newInner, radial, radialOpacity);
-	}, kRadialLoadingOffset, true);
+	};
+	paintUsingRaster(
+		_radialImage,
+		inner,
+		paintContent,
+		kRadialLoadingOffset,
+		true);
 }
 
 void OverlayWidget::RendererGL::paintThemePreview(QRect outer) {
-	paintUsingRaster(_themePreviewImage, outer, [&](Painter &&p) {
+	const auto paintContent = [&](QPainter &&p) {
 		p.translate(-outer.topLeft());
 		_owner->paintThemePreviewContent(p, outer, outer);
-	}, kThemePreviewOffset);
+	};
+	paintUsingRaster(
+		_themePreviewImage,
+		outer,
+		paintContent,
+		kThemePreviewOffset);
 }
 
 void OverlayWidget::RendererGL::paintDocumentBubble(
 		QRect outer,
 		QRect icon) {
-	paintUsingRaster(_documentBubbleImage, outer, [&](Painter &&p) {
+	const auto paintContent = [&](QPainter &&p) {
 		const auto newOuter = QRect(QPoint(), outer.size());
 		const auto newIcon = icon.translated(-outer.topLeft());
 		_owner->paintDocumentBubbleContent(p, newOuter, newIcon, newOuter);
-	}, kDocumentBubbleOffset);
+	};
+	paintUsingRaster(
+		_documentBubbleImage,
+		outer,
+		paintContent,
+		kDocumentBubbleOffset);
 	_owner->paintRadialLoading(this);
 }
 
 void OverlayWidget::RendererGL::paintSaveMsg(QRect outer) {
-	paintUsingRaster(_saveMsgImage, outer, [&](Painter &&p) {
+	const auto paintContent = [&](QPainter &&p) {
 		const auto newOuter = QRect(QPoint(), outer.size());
 		_owner->paintSaveMsgContent(p, newOuter, newOuter);
-	}, kSaveMsgOffset, true);
+	};
+	paintUsingRaster(
+		_saveMsgImage,
+		outer,
+		paintContent,
+		kSaveMsgOffset,
+		true);
 }
 
 void OverlayWidget::RendererGL::paintChapter(QRect outer) {
-	paintUsingRaster(_chapterImage, outer, [&](Painter &&p) {
+	const auto paintContent = [&](QPainter &&p) {
 		const auto newOuter = QRect(QPoint(), outer.size());
 		_owner->paintChapterContent(p, newOuter, newOuter);
-	}, kChapterOffset, true);
+	};
+	paintUsingRaster(
+		_chapterImage,
+		outer,
+		paintContent,
+		kChapterOffset,
+		true);
+}
+
+void OverlayWidget::RendererGL::paintSpeedBoost(QRect outer) {
+	const auto paintContent = [&](QPainter &&p) {
+		const auto newOuter = QRect(QPoint(), outer.size());
+		_owner->paintSpeedBoostContent(p, newOuter, newOuter);
+	};
+	paintUsingRaster(
+		_speedBoostImage,
+		outer,
+		paintContent,
+		kSpeedBoostOffset,
+		true);
 }
 
 void OverlayWidget::RendererGL::paintControlsStart() {
@@ -930,26 +1001,39 @@ void OverlayWidget::RendererGL::validateControlsFade() {
 }
 
 void OverlayWidget::RendererGL::paintFooter(QRect outer, float64 opacity) {
-	paintUsingRaster(_footerImage, outer, [&](Painter &&p) {
+	const auto paintContent = [&](QPainter &&p) {
 		const auto newOuter = QRect(QPoint(), outer.size());
 		_owner->paintFooterContent(p, newOuter, newOuter, opacity);
-	}, kFooterOffset, true);
+	};
+	paintUsingRaster(_footerImage, outer, paintContent, kFooterOffset, true);
 }
 
 void OverlayWidget::RendererGL::paintCaption(QRect outer, float64 opacity) {
-	paintUsingRaster(_captionImage, outer, [&](Painter &&p) {
+	const auto paintContent = [&](QPainter &&p) {
 		const auto newOuter = QRect(QPoint(), outer.size());
 		_owner->paintCaptionContent(p, newOuter, newOuter, opacity);
-	}, kCaptionOffset, true);
+	};
+	paintUsingRaster(
+		_captionImage,
+		outer,
+		paintContent,
+		kCaptionOffset,
+		true);
 }
 
 void OverlayWidget::RendererGL::paintGroupThumbs(
 		QRect outer,
 		float64 opacity) {
-	paintUsingRaster(_groupThumbsImage, outer, [&](Painter &&p) {
+	const auto paintContent = [&](QPainter &&p) {
 		const auto newOuter = QRect(QPoint(), outer.size());
 		_owner->paintGroupThumbsContent(p, newOuter, newOuter, opacity);
-	}, kGroupThumbsOffset, true);
+	};
+	paintUsingRaster(
+		_groupThumbsImage,
+		outer,
+		paintContent,
+		kGroupThumbsOffset,
+		true);
 }
 
 void OverlayWidget::RendererGL::paintRoundedCorners(int radius) {
@@ -1098,7 +1182,7 @@ void OverlayWidget::RendererGL::paintStoriesSiblingPart(
 void OverlayWidget::RendererGL::paintUsingRaster(
 		Ui::GL::Image &image,
 		QRect rect,
-		Fn<void(Painter&&)> method,
+		Fn<void(QPainter&&)> method,
 		int bufferOffset,
 		bool transparent) {
 	auto raster = image.takeImage();
@@ -1119,7 +1203,7 @@ void OverlayWidget::RendererGL::paintUsingRaster(
 	if (transparent) {
 		raster.fill(Qt::transparent);
 	}
-	method(Painter(&raster));
+	method(QPainter(&raster));
 
 	_f->glActiveTexture(GL_TEXTURE0);
 
@@ -1262,6 +1346,39 @@ void OverlayWidget::RendererGL::paintRecognitionOverlay(
 	};
 	_contentBuffer->write(0, darkRect, sizeof(darkRect));
 	FillRectangle(*_f, &*_fillProgram, 0, QColor(dark, dark, dark, 255));
+
+	const auto spans = _owner->_recognition.spans();
+	if (!spans.empty()) {
+		_f->glDisable(GL_STENCIL_TEST);
+		_f->glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+		const auto alpha = int(128 * opacity);
+		for (const auto &span : spans) {
+			const auto band = _owner->_recognition.bandFor(
+				span.item,
+				span.from,
+				span.till);
+			if (band.isEmpty()) {
+				continue;
+			}
+			const auto selRect = QRectF(
+				imageTopLeft.x() + band.left() * _ifactor * scale,
+				imageTopLeft.y()
+					+ (image.height() - (band.y() + band.height()) * _ifactor)
+						* scale,
+				band.width() * _ifactor * scale,
+				band.height() * _ifactor * scale);
+			const auto stl = rotated(selRect.left(), selRect.top());
+			const auto str = rotated(selRect.right(), selRect.top());
+			const auto sbr = rotated(selRect.right(), selRect.bottom());
+			const auto sbl = rotated(selRect.left(), selRect.bottom());
+			const GLfloat selCoords[] = {
+				stl[0], stl[1], str[0], str[1],
+				sbr[0], sbr[1], sbl[0], sbl[1],
+			};
+			_contentBuffer->write(0, selCoords, sizeof(selCoords));
+			FillRectangle(*_f, &*_fillProgram, 0, QColor(48, 128, 255, alpha));
+		}
+	}
 
 	_f->glDisable(GL_BLEND);
 	_f->glDisable(GL_STENCIL_TEST);

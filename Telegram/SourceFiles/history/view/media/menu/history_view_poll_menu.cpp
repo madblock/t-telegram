@@ -11,6 +11,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "api/api_toggling_media.h"
 #include "apiwrap.h"
 #include "boxes/sticker_set_box.h"
+#include "chat_helpers/tabbed_panel.h"
+#include "chat_helpers/tabbed_selector.h"
+#include "data/stickers/data_stickers.h"
 #include "data/data_cloud_file.h"
 #include "data/data_document.h"
 #include "data/data_document_media.h"
@@ -20,37 +23,46 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_photo_media.h"
 #include "data/data_poll.h"
 #include "data/data_session.h"
-#include "data/stickers/data_stickers.h"
+#include "data/data_statistics_chart.h"
 #include "editor/editor_layer_widget.h"
 #include "editor/photo_editor.h"
-#include "history/history_location_manager.h"
+#include "history/view/media/history_view_document.h"
 #include "history/view/history_view_group_call_bar.h"
 #include "history/view/history_view_reaction_preview.h"
-#include "history/view/media/history_view_document.h"
+#include "history/history_location_manager.h"
 #include "lang/lang_keys.h"
 #include "layout/layout_document_generic_preview.h"
+#include "lottie/lottie_icon.h"
 #include "main/main_session.h"
-#include "poll/poll_media_upload.h"
 #include "mainwidget.h"
+#include "poll/poll_media_upload.h"
+#include "settings/settings_common.h"
+#include "statistics/chart_widget.h"
 #include "storage/localimageloader.h"
 #include "storage/storage_media_prepare.h"
-#include "chat_helpers/tabbed_panel.h"
-#include "chat_helpers/tabbed_selector.h"
 #include "ui/chat/attach/attach_prepare.h"
-#include "ui/painter.h"
-#include "ui/rect.h"
+#include "ui/layers/generic_box.h"
 #include "ui/text/format_song_name.h"
 #include "ui/text/format_values.h"
-#include "ui/widgets/dropdown_menu.h"
 #include "ui/widgets/menu/menu_action.h"
+#include "ui/widgets/dropdown_menu.h"
+#include "ui/widgets/labels.h"
 #include "ui/widgets/shadow.h"
+#include "ui/wrap/slide_wrap.h"
+#include "ui/painter.h"
+#include "ui/rect.h"
+#include "ui/vertical_list.h"
 #include "window/window_session_controller.h"
+
 #include "styles/style_boxes.h"
 #include "styles/style_chat.h"
 #include "styles/style_chat_helpers.h"
+#include "styles/style_chat_style.h"
 #include "styles/style_layers.h"
 #include "styles/style_media_view.h"
 #include "styles/style_menu_icons.h"
+#include "styles/style_settings.h"
+#include "styles/style_statistics.h"
 #include "styles/style_widgets.h"
 
 namespace HistoryView {
@@ -64,21 +76,20 @@ public:
 		int votes,
 		const std::vector<not_null<PeerData*>> &recentVoters);
 
-	not_null<QAction*> action() const override;
 	bool isEnabled() const override;
 
 protected:
 	int contentHeight() const override;
 
 private:
-	void paint(Painter &p);
+	void paint(QPainter &p);
 
-	const not_null<QAction*> _dummyAction;
 	const style::Menu &_st;
 	const int _votes = 0;
 	const int _height = 0;
 	QImage _userpics;
 	int _userpicsWidth = 0;
+
 };
 
 VotersItem::VotersItem(
@@ -87,7 +98,6 @@ VotersItem::VotersItem(
 	int votes,
 	const std::vector<not_null<PeerData*>> &recentVoters)
 : ItemBase(parent, st)
-, _dummyAction(Ui::CreateChild<QAction>(parent.get()))
 , _st(st)
 , _votes(votes)
 , _height(st.itemPadding.top()
@@ -116,15 +126,11 @@ VotersItem::VotersItem(
 	setMinWidth(minWidth);
 
 	paintRequest() | rpl::on_next([=] {
-		Painter p(this);
+		auto p = QPainter(this);
 		paint(p);
 	}, lifetime());
 
 	fitToMenuWidth();
-}
-
-not_null<QAction*> VotersItem::action() const {
-	return _dummyAction;
 }
 
 bool VotersItem::isEnabled() const {
@@ -135,7 +141,7 @@ int VotersItem::contentHeight() const {
 	return _height;
 }
 
-void VotersItem::paint(Painter &p) {
+void VotersItem::paint(QPainter &p) {
 	p.fillRect(0, 0, width(), _height, _st.itemBg);
 
 	const auto votesText = tr::lng_polls_votes_count(
@@ -249,6 +255,103 @@ void FillPollAnswerMenu(
 	}
 }
 
+void ShowPollStatsBox(
+		not_null<Window::SessionController*> controller,
+		FullMsgId itemId) {
+	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+		box->setTitle(tr::lng_polls_stats_title());
+		box->setWidth(st::boxWideWidth);
+
+		const auto content = box->addRow(
+			object_ptr<Ui::VerticalLayout>(box),
+			Margins(0));
+		const auto loadingWrap = content->add(
+			object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
+				content,
+				object_ptr<Ui::VerticalLayout>(content)));
+		loadingWrap->toggle(true, anim::type::instant);
+		const auto loading = loadingWrap->entity();
+		const auto resultWrap = content->add(
+			object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
+				content,
+				object_ptr<Ui::VerticalLayout>(content)));
+		resultWrap->toggle(false, anim::type::instant);
+		const auto result = resultWrap->entity();
+
+		auto icon = ::Settings::CreateLottieIcon(
+			loading,
+			{ .name = u"stats"_q, .sizeOverride = st::normalBoxLottieSize },
+			st::settingsBlockedListIconPadding);
+		box->showFinishes(
+		) | rpl::take(1) | rpl::on_next([animate = std::move(icon.animate)] {
+			animate(anim::repeat::loop);
+		}, icon.widget->lifetime());
+		loading->add(std::move(icon.widget));
+		loading->add(
+			object_ptr<Ui::FlatLabel>(
+				loading,
+				tr::lng_stats_loading(),
+				st::changePhoneTitle),
+			st::changePhoneTitlePadding + st::boxRowPadding,
+			style::al_top);
+		loading->add(
+			object_ptr<Ui::FlatLabel>(
+				loading,
+				tr::lng_stats_loading_subtext(),
+				st::statisticsLoadingSubtext),
+			st::changePhoneDescriptionPadding + st::boxRowPadding,
+			style::al_top
+		)->setTryMakeSimilarLines(true);
+		Ui::AddSkip(loading, st::settingsBlockedListIconPadding.top());
+		const auto finishLoading = [=] {
+			loading->clear();
+			loadingWrap->toggle(false, anim::type::instant);
+			resultWrap->toggle(true, anim::type::instant);
+		};
+		const auto showError = [=](QString error) {
+			finishLoading();
+			result->clear();
+			result->add(
+				object_ptr<Ui::FlatLabel>(
+					result,
+					error.isEmpty()
+						? tr::lng_polls_votes_none(tr::now)
+						: std::move(error),
+					st::defaultFlatLabel),
+				st::boxRowPadding + st::statisticsLayerMargins,
+				style::al_center);
+		};
+
+		controller->session().api().polls().requestStats(
+			itemId,
+			crl::guard(box, [=](Data::StatisticalGraph graph) {
+				if (graph.chart) {
+					finishLoading();
+					result->clear();
+					const auto chart = result->add(
+						object_ptr<Statistic::ChartWidget>(result),
+						st::statisticsLayerMargins);
+					chart->setChartData(
+						std::move(graph.chart),
+						Statistic::ChartViewType::Linear);
+					chart->setTitle(tr::lng_notification_reactions_poll_votes());
+					Statistic::FixCacheForHighDPIChartWidget(result);
+				} else {
+					showError(!graph.error.isEmpty()
+						? graph.error
+						: tr::lng_polls_votes_none(tr::now));
+				}
+			}),
+			crl::guard(box, [=](QString error) {
+				showError(std::move(error));
+			}));
+
+		box->addButton(tr::lng_box_ok(), [=] {
+			box->closeBox();
+		});
+	}));
+}
+
 namespace {
 
 void AddRemoveAction(
@@ -258,10 +361,8 @@ void AddRemoveAction(
 		base::make_unique_q<Ui::Menu::Action>(
 			menu->menu(),
 			st::menuWithIconsAttention,
-			Ui::Menu::CreateAction(
-				menu->menu().get(),
-				tr::lng_box_remove(tr::now),
-				std::move(remove)),
+			tr::lng_box_remove(tr::now),
+			std::move(remove),
 			&st::menuIconDeleteAttention,
 			&st::menuIconDeleteAttention));
 }
@@ -359,7 +460,7 @@ void ShowPollDocumentPreview(
 		return text;
 	}();
 
-	ShowWidgetPreview(controller, [=](not_null<Ui::RpWidget*> preview) {
+	const auto setupPreview = [=](not_null<Ui::RpWidget*> preview) {
 		const auto shadowExtend = st::boxRoundShadow.extend;
 		const auto fullW = st::mediaviewFileSize.width()
 			+ rect::m::sum::h(shadowExtend);
@@ -375,7 +476,7 @@ void ShowPollDocumentPreview(
 		}
 
 		preview->paintRequest() | rpl::on_next([=] {
-			auto p = Painter(preview);
+			auto p = QPainter(preview);
 			const auto outer = preview->rect() - shadowExtend;
 
 			Ui::Shadow::paint(
@@ -456,13 +557,15 @@ void ShowPollDocumentPreview(
 					+ st::mediaviewFont->ascent,
 				docSize);
 		}, preview->lifetime());
-	}, [=](not_null<Ui::DropdownMenu*> menu) {
+	};
+	const auto setupMenu = [=](not_null<Ui::DropdownMenu*> menu) {
 		menu->addAction(
 			tr::lng_attach_replace(tr::now),
 			replace,
 			&st::menuIconReplace);
 		AddRemoveAction(menu, remove);
-	});
+	};
+	ShowWidgetPreview(controller, setupPreview, setupMenu);
 }
 
 void ShowPollGeoPreview(
@@ -475,8 +578,7 @@ void ShowPollGeoPreview(
 	const auto view = cloudImage->createView();
 	cloudImage->load(session, Data::FileOrigin());
 
-	ShowWidgetPreview(controller, [=](
-			not_null<Ui::RpWidget*> preview) {
+	const auto setupPreview = [=](not_null<Ui::RpWidget*> preview) {
 		const auto body = preview->parentWidget()->size();
 		const auto skip = st::mediaPreviewPhotoSkip;
 		const auto maxSide = std::min(
@@ -500,7 +602,7 @@ void ShowPollGeoPreview(
 		}, preview->lifetime());
 
 		preview->paintRequest() | rpl::on_next([=] {
-			auto p = Painter(preview);
+			auto p = QPainter(preview);
 			const auto outer = preview->rect() - shadowExtend;
 
 			Ui::Shadow::paint(
@@ -536,7 +638,8 @@ void ShowPollGeoPreview(
 				paintMarker(st::historyMapPointInner);
 			}
 		}, preview->lifetime());
-	}, [=](not_null<Ui::DropdownMenu*> menu) {
+	};
+	const auto setupMenu = [=](not_null<Ui::DropdownMenu*> menu) {
 		menu->addAction(
 			tr::lng_open_link(tr::now),
 			[=] { LocationClickHandler(point).onClick({}); },
@@ -550,7 +653,8 @@ void ShowPollGeoPreview(
 		if (remove) {
 			AddRemoveAction(menu, remove);
 		}
-	});
+	};
+	ShowWidgetPreview(controller, setupPreview, setupMenu);
 }
 
 void EditPollPhoto(

@@ -8,17 +8,18 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_drafts.h"
 
 #include "api/api_text_entities.h"
-#include "ui/widgets/fields/input_field.h"
 #include "chat_helpers/message_field.h"
-#include "history/history.h"
-#include "history/history_widget.h"
-#include "history/history_item_components.h"
-#include "main/main_session.h"
 #include "data/data_changes.h"
 #include "data/data_session.h"
 #include "data/data_web_page.h"
+#include "history/history.h"
+#include "history/history_item_components.h"
+#include "history/history_widget.h"
+#include "iv/iv_rich_page.h"
+#include "main/main_session.h"
 #include "mainwidget.h"
 #include "storage/localstorage.h"
+#include "ui/widgets/fields/input_field.h"
 
 namespace Data {
 
@@ -70,6 +71,54 @@ Draft::Draft(
 , webpage(webpage) {
 }
 
+bool DraftIsNull(const Draft *draft) {
+	return !draft
+		|| (!draft->hasRichMessage()
+			&& !draft->reply.messageId
+			&& !draft->suggest.exists
+			&& DraftStringIsEmpty(draft->textWithTags.text));
+}
+
+bool DraftsAreEqual(const Draft *a, const Draft *b) {
+	const auto aIsNull = DraftIsNull(a);
+	const auto bIsNull = DraftIsNull(b);
+	if (aIsNull) {
+		return bIsNull;
+	} else if (bIsNull) {
+		return false;
+	} else if (a->hasRichMessage() != b->hasRichMessage()) {
+		return false;
+	} else if (a->hasRichMessage()
+		&& !Iv::RichPagesEqual(*a->richMessage, *b->richMessage)) {
+		return false;
+	}
+	return (a->textWithTags == b->textWithTags)
+		&& (a->reply == b->reply)
+		&& (a->suggest == b->suggest)
+		&& (a->webpage == b->webpage);
+}
+
+RichDraftDiscard PrepareRichDraftDiscard(
+		not_null<History*> history,
+		DraftKey key,
+		const FullReplyTo &reply,
+		bool previewShown) {
+	const auto local = previewShown ? history->draft(key) : nullptr;
+	const auto keepLocal = local && !local->textWithTags.text.isEmpty();
+	if (keepLocal && !history->session().supportMode()) {
+		return { .cloud = *local, .keepLocal = true };
+	}
+	return {
+		.cloud = Draft(
+			TextWithTags(),
+			reply,
+			SuggestOptions(),
+			MessageCursor(),
+			WebPageDraft()),
+		.keepLocal = keepLocal,
+	};
+}
+
 void ApplyPeerCloudDraft(
 		not_null<Main::Session*> session,
 		PeerId peerId,
@@ -81,13 +130,18 @@ void ApplyPeerCloudDraft(
 	if (history->skipCloudDraftUpdate(topicRootId, monoforumPeerId, date)) {
 		return;
 	}
-	const auto textWithTags = TextWithTags{
-		qs(draft.vmessage()),
-		TextUtilities::ConvertEntitiesToTextTags(
-			Api::EntitiesFromMTP(
-				session,
-				draft.ventities().value_or_empty()))
-	};
+	const auto richMessage = draft.vrich_message()
+		? Iv::ParseRichPage(session, *draft.vrich_message())
+		: std::shared_ptr<const Iv::RichPage>();
+	const auto textWithTags = richMessage
+		? TextWithTags()
+		: TextWithTags{
+			qs(draft.vmessage()),
+			TextUtilities::ConvertEntitiesToTextTags(
+				Api::EntitiesFromMTP(
+					session,
+					draft.ventities().value_or_empty()))
+		};
 	auto replyTo = draft.vreply_to()
 		? ReplyToFromMTP(history, *draft.vreply_to())
 		: FullReplyTo();
@@ -97,7 +151,8 @@ void ApplyPeerCloudDraft(
 		.invert = draft.is_invert_media(),
 		.removed = draft.is_no_webpage(),
 	};
-	if (const auto media = draft.vmedia()) {
+	const auto media = draft.vmedia();
+	if (!richMessage && media) {
 		media->match([&](const MTPDmessageMediaWebPage &data) {
 			const auto parsed = session->data().processWebpage(
 				data.vwebpage());
@@ -129,7 +184,17 @@ void ApplyPeerCloudDraft(
 		MessageCursor(Ui::kQFixedMax, Ui::kQFixedMax, Ui::kQFixedMax),
 		std::move(webpage));
 	cloudDraft->date = date;
+	cloudDraft->richMessage = richMessage;
+	cloudDraft->richMessageSummary = Iv::FlattenRichPageSummary(richMessage);
 
+	if (richMessage && (topicRootId || !session->supportMode())) {
+		const auto previous = history->cloudDraft(
+			topicRootId,
+			monoforumPeerId);
+		if (previous && !previous->hasRichMessage()) {
+			history->clearLocalDraft(topicRootId, monoforumPeerId);
+		}
+	}
 	history->setCloudDraft(std::move(cloudDraft));
 	history->applyCloudDraft(topicRootId, monoforumPeerId);
 }
@@ -144,16 +209,24 @@ void ClearPeerCloudDraft(
 	if (history->skipCloudDraftUpdate(topicRootId, monoforumPeerId, date)) {
 		return;
 	}
+	const auto key = DraftKey::Local(topicRootId, monoforumPeerId);
+	const auto cloud = history->cloudDraft(topicRootId, monoforumPeerId);
+	const auto local = (cloud && cloud->hasRichMessage())
+		? history->draft(key)
+		: nullptr;
+	auto kept = (local && !local->textWithTags.text.isEmpty())
+		? std::make_unique<Draft>(*local)
+		: nullptr;
 
 	history->clearCloudDraft(topicRootId, monoforumPeerId);
 	history->applyCloudDraft(topicRootId, monoforumPeerId);
+	if (kept) {
+		history->setDraft(key, std::move(kept));
+	}
 }
 
 void SetChatLinkDraft(not_null<PeerData*> peer, TextWithEntities draft) {
-	static const auto kInlineStart = QRegularExpression("^@[a-zA-Z0-9_]");
-	if (kInlineStart.match(draft.text).hasMatch()) {
-		draft = TextWithEntities().append(' ').append(std::move(draft));
-	}
+	draft = PreventInlineBotQuery(std::move(draft));
 
 	const auto textWithTags = TextWithTags{
 		draft.text,

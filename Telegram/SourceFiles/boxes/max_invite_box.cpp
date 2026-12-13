@@ -14,13 +14,13 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
 #include "mtproto/mtproto_config.h"
-#include "ui/layers/generic_box.h"
-#include "ui/text/text_utilities.h"
 #include "ui/toast/toast.h"
-#include "ui/painter.h"
-#include "styles/style_layers.h"
-#include "styles/style_boxes.h"
 
+#include "styles/style_add_contact_box.h"
+#include "styles/style_chat_helpers.h"
+#include "styles/style_layers.h"
+
+#include <QtGui/QPainter>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QClipboard>
 
@@ -91,7 +91,11 @@ void MaxInviteBox::mousePressEvent(QMouseEvent *e) {
 	if (_linkOver) {
 		if (!_channel->inviteLink().isEmpty()) {
 			QGuiApplication::clipboard()->setText(_channel->inviteLink());
-			showToast(tr::lng_create_channel_link_copied(tr::now));
+			showToast({
+				.text = { tr::lng_create_channel_link_copied(tr::now) },
+				.iconLottie = u"toast/voip_invite"_q,
+				.iconLottieSize = st::toastLottieIconSize,
+			});
 		} else if (_channel->isFullLoaded() && !_creatingInviteLink) {
 			_creatingInviteLink = true;
 			_channel->session().api().inviteLinks().create({ _channel });
@@ -117,7 +121,7 @@ void MaxInviteBox::updateSelected(const QPoint &cursorGlobalPosition) {
 void MaxInviteBox::paintEvent(QPaintEvent *e) {
 	BoxContent::paintEvent(e);
 
-	Painter p(this);
+	auto p = QPainter(this);
 
 	// draw box title / text
 	p.setPen(st::boxTextFg);

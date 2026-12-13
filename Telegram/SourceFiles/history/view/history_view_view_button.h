@@ -9,10 +9,13 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "ui/chat/chat_style.h"
 
+class QPainter;
+
 namespace Data {
 class Media;
 } // namespace Data
 
+struct FullMsgId;
 struct WebPageData;
 
 namespace HistoryView {
@@ -21,8 +24,17 @@ struct TextState;
 
 class ViewButton {
 public:
+	enum class Kind {
+		Giveaway,
+		RichMessage,
+	};
+
 	ViewButton(
 		not_null<Data::Media*> media,
+		uint8 colorIndex,
+		Fn<void()> updateCallback);
+	ViewButton(
+		FullMsgId itemId,
 		uint8 colorIndex,
 		Fn<void()> updateCallback);
 	~ViewButton();
@@ -30,11 +42,13 @@ public:
 	[[nodiscard]] static bool MediaHasViewButton(
 		not_null<Data::Media*> media);
 
+	[[nodiscard]] bool matches(not_null<Data::Media*> media) const;
+	[[nodiscard]] bool matches(FullMsgId itemId) const;
 	[[nodiscard]] int height() const;
 	[[nodiscard]] bool belowMessageInfo() const;
 
 	void draw(
-		Painter &p,
+		QPainter &p,
 		const QRect &r,
 		const Ui::ChatPaintContext &context);
 
@@ -53,6 +67,7 @@ private:
 
 	struct Inner;
 	const std::unique_ptr<Inner> _inner;
+
 };
 
 } // namespace HistoryView

@@ -14,7 +14,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/deep_links/deep_links_settings.h"
 #include "core/application.h"
 #include "main/main_session.h"
-#include "ui/toast/toast.h"
 #include "window/window_controller.h"
 #include "window/window_session_controller.h"
 
@@ -78,10 +77,29 @@ void Router::add(const QString &section, Entry entry) {
 	_handlers[section].push_back(std::move(entry));
 }
 
+std::optional<QString> Router::findPath(
+		const QString &section,
+		Fn<bool(const Action &)> matches) const {
+	const auto i = _handlers.find(section);
+	if (i != _handlers.end()) {
+		for (const auto &entry : i->second) {
+			if (matches(entry.action)) {
+				return entry.path;
+			}
+		}
+	}
+	return std::nullopt;
+}
+
 bool Router::tryHandle(
 		Window::SessionController *controller,
-		const QString &command) {
-	const auto ctx = ParseCommand(controller, command);
+		const QString &command,
+		PreviewHandlers preview) {
+	auto ctx = ParseCommand(controller, command);
+	ctx.preview = std::move(preview);
+	if (ctx.params.value(u"open"_q) == u"1"_q) {
+		ctx.preview.showSettingsControl = nullptr;
+	}
 	const auto [result, skipActivation] = dispatch(ctx);
 
 	switch (result) {
@@ -136,8 +154,13 @@ Router::DispatchResult Router::handleSection(
 			if (entry.requiresAuth && !ctx.controller) {
 				return { Result::NeedsAuth };
 			}
+			auto fallback = ctx;
+			const auto &action = entry.action;
+			if (!std::holds_alternative<CodeBlock>(action)) {
+				fallback.preview.showSettingsControl = nullptr;
+			}
 			return {
-				executeAction(entry.action, ctx),
+				executeAction(entry.action, fallback),
 				entry.skipActivation,
 			};
 		}
@@ -148,20 +171,12 @@ Router::DispatchResult Router::handleSection(
 
 Result Router::executeAction(const Action &action, const Context &ctx) {
 	return v::match(action, [&](const SettingsSection &s) {
-		if (!ctx.controller) {
-			return Result::NeedsAuth;
-		}
-		ctx.controller->showSettings(s.sectionId);
-		return Result::Handled;
+		return openSettings(
+			ctx,
+			s.sectionId,
+			ctx.params.value(u"highlight"_q));
 	}, [&](const SettingsControl &s) {
-		if (!ctx.controller) {
-			return Result::NeedsAuth;
-		}
-		if (!s.controlId.isEmpty()) {
-			ctx.controller->setHighlightControlId(s.controlId);
-		}
-		ctx.controller->showSettings(s.sectionId);
-		return Result::Handled;
+		return openSettings(ctx, s.sectionId, s.controlId);
 	}, [&](const CodeBlock &c) {
 		return c.handler(ctx);
 	}, [&](const AliasTo &a) {
@@ -170,6 +185,24 @@ Result Router::executeAction(const Action &action, const Context &ctx) {
 		aliasCtx.path = a.path;
 		return handleSection(a.section, aliasCtx).result;
 	});
+}
+
+Result Router::openSettings(
+		const Context &ctx,
+		::Settings::Type section,
+		const QString &controlId) {
+	if (!ctx.controller) {
+		return Result::NeedsAuth;
+	}
+	if (!controlId.isEmpty()) {
+		if (ctx.preview.showSettingsControl
+			&& ctx.preview.showSettingsControl(section, controlId)) {
+			return Result::Handled;
+		}
+		ctx.controller->setHighlightControlId(controlId);
+	}
+	ctx.controller->showSettings(section);
+	return Result::Handled;
 }
 
 void Router::showUnsupportedMessage(

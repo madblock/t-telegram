@@ -9,6 +9,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "media/view/media_view_overlay_renderer.h"
 
+class QPainter;
+
 namespace Media::View {
 
 class OverlayWidget::RendererSW final : public OverlayWidget::Renderer {
@@ -16,7 +18,7 @@ public:
 	explicit RendererSW(not_null<OverlayWidget*> owner);
 
 	void paintFallback(
-		Painter &p,
+		QPainter &p,
 		const QRegion &clip,
 		Ui::GL::Backend backend) override;
 
@@ -30,6 +32,9 @@ private:
 		bool semiTransparent,
 		bool fillTransparentBackground,
 		int index = 0) override;
+	[[nodiscard]] const QImage &scaledStaticContent(
+		const QImage &image,
+		QSizeF size);
 	void paintTransformedImage(
 		const QImage &image,
 		QRect rect,
@@ -44,6 +49,7 @@ private:
 	void paintDocumentBubble(QRect outer, QRect icon) override;
 	void paintSaveMsg(QRect outer) override;
 	void paintChapter(QRect outer) override;
+	void paintSpeedBoost(QRect outer) override;
 	void paintControlsStart() override;
 	void paintControl(
 		Over control,
@@ -70,11 +76,14 @@ private:
 	const not_null<OverlayWidget*> _owner;
 	QBrush _transparentBrush;
 
-	Painter *_p = nullptr;
+	QPainter *_p = nullptr;
 	const QRegion *_clip = nullptr;
 	QRect _clipOuter;
 
 	QImage _overControlImage;
+
+	QImage _staticContentScaled;
+	qint64 _staticContentScaledKey = 0;
 
 	QImage _topShadowCache;
 	QColor _topShadowColor;

@@ -9,6 +9,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "data/data_msg_id.h"
 
+#include <memory>
+
+class History;
+
 namespace Ui {
 class InputField;
 } // namespace Ui
@@ -16,6 +20,10 @@ class InputField;
 namespace Main {
 class Session;
 } // namespace Main
+
+namespace Iv {
+struct RichPage;
+} // namespace Iv
 
 namespace Data {
 
@@ -69,7 +77,13 @@ struct Draft {
 	SuggestOptions suggest;
 	MessageCursor cursor;
 	WebPageDraft webpage;
+	std::shared_ptr<const Iv::RichPage> richMessage;
+	TextWithEntities richMessageSummary;
 	mtpRequestId saveRequestId = 0;
+
+	[[nodiscard]] bool hasRichMessage() const {
+		return (richMessage != nullptr);
+	}
 };
 
 class DraftKey {
@@ -116,6 +130,12 @@ public:
 	}
 	[[nodiscard]] static constexpr DraftKey ScheduledEdit() {
 		return kScheduledDraftIndex + kEditDraftShift;
+	}
+	[[nodiscard]] static constexpr DraftKey WelcomeMessages() {
+		return kWelcomeMessagesDraftIndex;
+	}
+	[[nodiscard]] static constexpr DraftKey WelcomeMessagesEdit() {
+		return kWelcomeMessagesDraftIndex + kEditDraftShift;
 	}
 	[[nodiscard]] static constexpr DraftKey Shortcut(
 			BusinessShortcutId shortcutId) {
@@ -218,6 +238,7 @@ private:
 	static constexpr auto kLocalDraftIndex = -1;
 	static constexpr auto kCloudDraftIndex = -2;
 	static constexpr auto kScheduledDraftIndex = -3;
+	static constexpr auto kWelcomeMessagesDraftIndex = -4;
 	static constexpr auto kMonoforumDraftBit = (int64(1) << 60);
 	static constexpr auto kMonoforumDraftMask = (kMonoforumDraftBit - 1);
 	static constexpr auto kEditDraftShift = ServerMaxMsgId.bare;
@@ -240,26 +261,18 @@ using HistoryDrafts = base::flat_map<DraftKey, std::unique_ptr<Draft>>;
 	return true;
 }
 
-[[nodiscard]] inline bool DraftIsNull(const Draft *draft) {
-	return !draft
-		|| (!draft->reply.messageId
-			&& !draft->suggest.exists
-			&& DraftStringIsEmpty(draft->textWithTags.text));
-}
+[[nodiscard]] bool DraftIsNull(const Draft *draft);
+[[nodiscard]] bool DraftsAreEqual(const Draft *a, const Draft *b);
 
-[[nodiscard]] inline bool DraftsAreEqual(const Draft *a, const Draft *b) {
-	const auto aIsNull = DraftIsNull(a);
-	const auto bIsNull = DraftIsNull(b);
-	if (aIsNull) {
-		return bIsNull;
-	} else if (bIsNull) {
-		return false;
-	}
-	return (a->textWithTags == b->textWithTags)
-		&& (a->reply == b->reply)
-		&& (a->suggest == b->suggest)
-		&& (a->webpage == b->webpage);
-}
+struct RichDraftDiscard {
+	Draft cloud;
+	bool keepLocal = false;
+};
+[[nodiscard]] RichDraftDiscard PrepareRichDraftDiscard(
+	not_null<History*> history,
+	DraftKey key,
+	const FullReplyTo &reply,
+	bool previewShown);
 
 void SetChatLinkDraft(not_null<PeerData*> peer, TextWithEntities draft);
 

@@ -22,6 +22,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "chat_helpers/tabbed_selector.h"
 #include "core/file_utilities.h"
 #include "core/mime_type.h"
+#include "data/components/recent_inline_bots.h"
 #include "data/stickers/data_custom_emoji.h"
 #include "data/data_changes.h"
 #include "data/data_chat_participant_status.h"
@@ -35,8 +36,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/controls/compose_controls_common.h"
 #include "history/view/controls/history_view_compose_controls.h"
 #include "history/view/history_view_schedule_box.h" // ScheduleBoxStyleArgs
-#include "history/history_item_helpers.h"
 #include "history/history.h"
+#include "history/history_item_helpers.h"
 #include "inline_bots/inline_bot_result.h"
 #include "lang/lang_keys.h"
 #include "main/session/send_as_peers.h"
@@ -54,6 +55,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/format_values.h"
 #include "ui/round_rect.h"
 #include "window/section_widget.h"
+
 #include "styles/style_boxes.h" // sendMediaPreviewSize.
 #include "styles/style_chat_helpers.h"
 #include "styles/style_media_view.h"
@@ -129,6 +131,7 @@ namespace {
 		.recordMediaMessage = !videoStream,
 		.editMessageStars = videoStream,
 		.emojiOnlyPanel = videoStream,
+		.richEditor = false,
 	};
 }
 
@@ -240,6 +243,7 @@ bool ReplyArea::sendReaction(const Data::ReactionId &id) {
 }
 
 void ReplyArea::send(Api::SendOptions options) {
+	options.fromStickerSet = _controls->hasEmojiFromPack();
 	auto text = _controls->getTextWithAppliedMarkdown();
 	const auto stars = _controls->chosenStarsForMessage();
 	if (const auto stream = _videoStream.get()) {
@@ -342,6 +346,9 @@ void ReplyArea::sendVoice(const VoiceToSend &data) {
 	auto action = prepareSendAction(data.options);
 
 	const auto withPaymentApproved = [=](int approved) {
+		if (data.outdated && data.outdated()) {
+			return;
+		}
 		auto copy = data;
 		copy.options.starsApproved = approved;
 		sendVoice(copy);
@@ -359,6 +366,7 @@ void ReplyArea::sendVoice(const VoiceToSend &data) {
 		data.waveform,
 		data.duration,
 		data.video,
+		data.videoSource,
 		std::move(action));
 
 	_controls->clearListenState();
@@ -397,6 +405,7 @@ bool ReplyArea::sendExistingDocument(
 
 	Api::SendExistingDocument(std::move(messageToSend), document, localId);
 
+	_controls->clearFieldAfterStickerSend();
 	_controls->cancelReplyMessage();
 	finishSending();
 	return true;
@@ -481,17 +490,7 @@ void ReplyArea::sendInlineResult(
 		action,
 		localMessageId);
 
-	auto &bots = cRefRecentInlineBots();
-	const auto index = bots.indexOf(bot);
-	if (index) {
-		if (index > 0) {
-			bots.removeAt(index);
-		} else if (bots.size() >= RecentInlineBotsLimit) {
-			bots.resize(RecentInlineBotsLimit - 1);
-		}
-		bots.push_front(bot);
-		bot->session().local().writeRecentHashtagsAndBots();
-	}
+	bot->session().recentInlineBots().bump(bot);
 	finishSending();
 	_controls->clear();
 }
@@ -537,6 +536,7 @@ Api::SendAction ReplyArea::prepareSendAction(
 	auto result = Api::SendAction(history(), options);
 	result.options.sendAs = _controls->sendAsPeer();
 	result.replyTo.storyId = { .peer = _data.peer->id, .story = _data.id };
+	result.clearDraft = false;
 	return result;
 }
 
@@ -617,6 +617,7 @@ Fn<SendMenu::Details()> ReplyArea::sendMenuDetails() const {
 			.commentPriceMin = (call
 				? uint64(call->canManage() ? call->messagesMinPrice() : 0)
 				: std::optional<uint64>()),
+			.effectsPan = &st::storiesReactionsPan,
 			.effectAllowed = (!_data.videoStream
 				&& _data.peer
 				&& _data.peer->isUser()),
@@ -668,8 +669,11 @@ bool ReplyArea::confirmSendingFiles(
 	}
 
 	const auto show = _controller->uiShow();
-	auto confirmed = [=](auto &&...args) {
-		sendingFilesConfirmed(std::forward<decltype(args)>(args)...);
+	auto confirmed = [=](
+			std::shared_ptr<Ui::PreparedBundle> bundle,
+			Api::SendOptions options,
+			FullReplyTo) {
+		sendingFilesConfirmed(std::move(bundle), options);
 	};
 	show->show(Box<SendFilesBox>(SendFilesBoxDescriptor{
 		.show = show,
@@ -696,8 +700,7 @@ void ReplyArea::sendingFilesConfirmed(
 	}
 	const auto compress = bundle->way.sendImagesAsPhotos();
 	const auto type = compress ? SendMediaType::Photo : SendMediaType::File;
-	auto action = prepareSendAction(options);
-	action.clearDraft = false;
+	const auto action = prepareSendAction(options);
 
 	const auto withPaymentApproved = [=](int approved) {
 		auto copy = options;
@@ -766,6 +769,12 @@ void ReplyArea::initActions() {
 			[=] { chooseAttach(overrideCompress); });
 	}, _lifetime);
 
+	_controls->setSendAsFileConfirmed(crl::guard(this, [=](
+			std::shared_ptr<Ui::PreparedBundle> bundle,
+			Api::SendOptions options) {
+		sendingFilesConfirmed(std::move(bundle), options);
+	}));
+
 	_controls->fileChosen(
 	) | rpl::on_next([=](ChatHelpers::FileChosen data) {
 		_controller->uiShow()->hideLayer();
@@ -823,6 +832,8 @@ void ReplyArea::show(
 	if (_data == data) {
 		return;
 	}
+	_sendPayment.clear();
+	_controls->discardVoiceRecording();
 	const auto stream = data.videoStream.get();
 	const auto peerChanged = (_data.peer != data.peer);
 	const auto streamChanged = (_data.videoStream.get() != stream);
@@ -855,8 +866,8 @@ void ReplyArea::show(
 	invalidate_weak_ptrs(&_shownPeerGuard);
 	const auto peer = data.peer;
 	const auto history = peer ? peer->owner().history(peer).get() : nullptr;
-	const auto user = peer->asUser();
-	_type = peer->isMegagroup()
+	const auto user = peer ? peer->asUser() : nullptr;
+	_type = (peer && peer->isMegagroup())
 		? ReplyAreaType::Comment
 		: ReplyAreaType::Reply;
 	auto writeRestriction = stream
@@ -874,6 +885,8 @@ void ReplyArea::show(
 					.type = WriteRestrictionType::Rights,
 				};
 		}) | rpl::type_erased
+		: !peer
+		? rpl::producer<HistoryView::Controls::WriteRestriction>()
 		: Data::CanSendAnythingValue(
 			peer
 		) | rpl::map([=](bool can) {
@@ -897,8 +910,12 @@ void ReplyArea::show(
 		.videoStream = _data.videoStream,
 		.showSlowmodeError = [=] { return showSlowmodeError(); },
 		.sendActionFactory = [=] { return prepareSendAction({}); },
-		.slowmodeSecondsLeft = SlowmodeSecondsLeft(history->peer),
-		.sendDisabledBySlowmode = SendDisabledBySlowmode(history->peer),
+		.slowmodeSecondsLeft = (history
+			? SlowmodeSecondsLeft(history->peer)
+			: rpl::producer<int>()),
+		.sendDisabledBySlowmode = (history
+			? SendDisabledBySlowmode(history->peer)
+			: rpl::producer<bool>()),
 		.liked = std::move(
 			likedValue
 		) | rpl::map([](const Data::ReactionId &id) {
@@ -915,6 +932,7 @@ void ReplyArea::show(
 		&& !stream;
 	const auto cant = !peer;
 	if (!hidden && !cant) {
+		_cant = nullptr;
 		_controls->show();
 	} else {
 		_controls->hide();
