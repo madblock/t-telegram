@@ -1852,7 +1852,8 @@ ContextMenuRequest::ContextMenuRequest(
 void AddSelectedPathActions(
 		not_null<Ui::PopupMenu*> menu,
 		const QString &text) {
-	const auto path = Platform::File::StudioPath(text);
+	const auto path = Platform::File::StudioPath(
+		text.endsWith(u'\n') ? text.chopped(1) : text);
 	if (path.isEmpty()) {
 		return;
 	}
