@@ -35,9 +35,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/application.h"
 #include "core/click_handler_types.h"
 #include "core/file_utilities.h"
-#ifdef Q_OS_WIN
-#include "platform/win/file_utilities_win.h"
-#endif
 #include "core/phone_click_handler.h"
 #include "data/components/factchecks.h"
 #include "data/components/sponsored_messages.h"
@@ -73,6 +70,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/history_view_about_view.h"
 #include "history/view/history_view_add_poll_option.h"
 #include "history/view/history_view_context_menu.h"
+#ifdef Q_OS_WIN
+#include "history/view/history_view_selected_path.h"
+#endif
 #include "history/view/history_view_copy_selection.h"
 #include "history/view/history_view_cursor_state.h"
 #include "history/view/history_view_drag.h"
@@ -3462,25 +3462,6 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 			}),
 			&st::menuIconAdd);
 	};
-#ifdef Q_OS_WIN
-	// T-VFX TT-004 Selected path actions
-	const auto addPathActions = [&](const QString &text) {
-		if (isUponSelected != 1) {
-			return;
-		}
-		const auto path = Platform::File::StudioPath(text);
-		if (path.isEmpty()) {
-			return;
-		}
-		using Action = Platform::File::StudioPathAction;
-		_menu->addAction(tr::lng_launch_other_sure(tr::now), [=] {
-			Platform::File::DispatchStudioPath(path, Action::Open);
-		});
-		_menu->addAction(tr::lng_context_show_in_folder(tr::now), [=] {
-			Platform::File::DispatchStudioPath(path, Action::Reveal);
-		});
-	};
-#endif
 	const auto lnkPhoto = link
 		? reinterpret_cast<PhotoData*>(
 			link->property(kPhotoLinkMediaProperty).toULongLong())
@@ -3510,7 +3491,11 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					},
 					&st::menuIconCopy);
 #ifdef Q_OS_WIN
-				addPathActions(selectedText.expanded);
+				if (isUponSelected == 1) {
+					HistoryView::AddSelectedPathActions(
+						_menu.get(),
+						selectedText.rich.text);
+				}
 #endif
 			}
 			if (item && !Ui::SkipTranslate(selectedText.rich)) {
@@ -3666,7 +3651,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 		}
 		if (isUponSelected > 0) {
 			addReplyAction(item);
-				const auto selectedText = getSelectedText();
+			const auto selectedText = getSelectedText();
 			if (!hasCopyRestrictionForSelected() && !selectedText.empty()) {
 				_menu->addAction(
 					((isUponSelected > 1)
@@ -3680,7 +3665,11 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					},
 					&st::menuIconCopy);
 #ifdef Q_OS_WIN
-				addPathActions(selectedText.expanded);
+				if (isUponSelected == 1) {
+					HistoryView::AddSelectedPathActions(
+						_menu.get(),
+						selectedText.rich.text);
+				}
 #endif
 			}
 			if (item && !Ui::SkipTranslate(selectedText.rich)) {

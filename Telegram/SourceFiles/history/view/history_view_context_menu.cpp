@@ -7,6 +7,11 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/history_view_context_menu.h"
 
+#ifdef Q_OS_WIN
+#include "history/view/history_view_selected_path.h"
+#include "platform/win/file_utilities_win.h"
+#endif
+
 #include "api/api_attached_stickers.h"
 #include "api/api_editing.h"
 #include "api/api_global_privacy.h"
@@ -1842,6 +1847,25 @@ ContextMenuRequest::ContextMenuRequest(
 : navigation(navigation) {
 }
 
+#ifdef Q_OS_WIN
+// T-VFX TT-004 Selected path actions
+void AddSelectedPathActions(
+		not_null<Ui::PopupMenu*> menu,
+		const QString &text) {
+	const auto path = Platform::File::StudioPath(text);
+	if (path.isEmpty()) {
+		return;
+	}
+	using Action = Platform::File::StudioPathAction;
+	menu->addAction(tr::lng_launch_other_sure(tr::now), [=] {
+		Platform::File::DispatchStudioPath(path, Action::Open);
+	});
+	menu->addAction(tr::lng_context_show_in_folder(tr::now), [=] {
+		Platform::File::DispatchStudioPath(path, Action::Reveal);
+	});
+}
+#endif
+
 void FillContextMenuItems(
 		not_null<Ui::PopupMenu*> result,
 		not_null<ListWidget*> list,
@@ -1912,6 +1936,11 @@ void FillContextMenuItems(
 			list->copySelectedText();
 			list->clearSelected();
 		}, &st::menuIconCopy);
+#ifdef Q_OS_WIN
+		if (request.overSelection && request.selectedItems.empty()) {
+			AddSelectedPathActions(result, request.selectedText.rich.text);
+		}
+#endif
 	}
 	if (request.overSelection
 		&& view

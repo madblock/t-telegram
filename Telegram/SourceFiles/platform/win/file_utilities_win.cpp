@@ -131,8 +131,7 @@ bool CanOpenStudioFile(const QString &path) {
 		u".wav", u".mp3", u".aif", u".aiff",
 		u".abc", u".obj", u".fbx", u".usd", u".usda", u".usdc",
 		u".bgeo", u".bgeo.sc",
-		u".pdf", u".docx", u".xlsx", u".pptx", u".txt", u".csv",
-		u".pages", u".numbers", u".key", u".rtf",
+		u".pdf", u".docx", u".xlsx", u".pptx", u".txt", u".csv", u".rtf",
 	};
 	return ranges::any_of(kSuffixes, [&](QStringView suffix) {
 		return path.endsWith(suffix, Qt::CaseInsensitive);
