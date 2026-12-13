@@ -138,6 +138,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_layers.h" // st::boxLabel
 #include "styles/style_window.h"
 
+#include <QtGui/QGuiApplication>
+
 namespace Window {
 namespace {
 
@@ -1924,29 +1926,6 @@ SessionController::SessionController(
 		}
 	}, lifetime());
 
-	session->data().documentLoadProgress(
-	) | rpl::filter([=](not_null<DocumentData*> document) {
-		return _pendingOpenDocumentId == document->id
-			&& !document->filepath().isEmpty();
-	}) | rpl::on_next([=](not_null<DocumentData*> document) {
-		_pendingOpenDocumentId = {};
-		File::Launch(document->filepath(), File::LaunchMode::OnlyIfUnlocked);
-	}, _lifetime);
-
-	session->downloaderTaskFinished(
-	) | rpl::filter([=] {
-		return _pendingOpenPhoto.media && _pendingOpenPhoto.media->loaded();
-	}) | rpl::on_next([=] {
-		if (_pendingOpenPhoto.media->saveToFile(_pendingOpenPhoto.filepath)) {
-			_pendingOpenPhoto.data->setLocation(
-				Core::FileLocation(_pendingOpenPhoto.filepath));
-			File::Launch(
-				_pendingOpenPhoto.filepath,
-				File::LaunchMode::OnlyIfUnlocked);
-		}
-		_pendingOpenPhoto = {};
-	}, _lifetime);
-
 	session->api().globalPrivacy().suggestArchiveAndMute(
 	) | rpl::take(1) | rpl::on_next([=] {
 		session->api().globalPrivacy().reload(crl::guard(this, [=] {
@@ -3697,22 +3676,90 @@ void SessionController::hideLayer(anim::type animated) {
 	_window->hideLayer(animated);
 }
 
+// T-VFX TT-005 Media gestures and external video default
+SessionController::MediaAction SessionController::chooseMediaAction(bool video) {
+	constexpr auto kMediaGestures = true;
+	constexpr auto kExternalVideo = true;
+	const auto modifiers = QGuiApplication::keyboardModifiers();
+	const auto gestures = Platform::IsWindows() && kMediaGestures;
+	if (gestures && (modifiers & Qt::ShiftModifier)) {
+		return MediaAction::Reveal;
+	}
+	const auto ctrl = gestures && (modifiers & Qt::ControlModifier);
+	const auto invert = Platform::IsWindows() && kExternalVideo && video;
+	return (OptionExternalMediaViewer.value() || (invert != ctrl))
+		? MediaAction::Open
+		: MediaAction::Internal;
+}
+
+bool SessionController::beginMediaAction(MediaKey key, MediaAction action) {
+	if (const auto i = _pendingMediaActions.find(key)
+			; i != _pendingMediaActions.end()) {
+		i->second = action;
+		return false;
+	} else if (action == MediaAction::Internal || Core::App().passcodeLocked()) {
+		return false;
+	}
+	_pendingMediaActions.emplace(key, action);
+	return true;
+}
+
+void SessionController::finishMediaAction(MediaKey key, const QString &path) {
+	const auto action = _pendingMediaActions.take(key);
+	if (path.isEmpty() || Core::App().passcodeLocked()) {
+		return;
+	} else if (action == MediaAction::Reveal) {
+		File::ShowInFolder(path);
+	} else if (action == MediaAction::Open) {
+		File::Launch(path, File::LaunchMode::OnlyIfUnlocked);
+	}
+}
+
+void SessionController::saveDocumentForAction(
+		not_null<DocumentData*> document,
+		FullMsgId id) {
+	const auto key = document->mediaKey();
+	const auto started = crl::guard(this, [=] {
+		if (!document->loading()) {
+			finishMediaAction(key, document->filepath(true));
+			return;
+		}
+		const auto target = document->loadingFilePath();
+		session().data().documentLoadProgress(
+		) | rpl::filter([=](not_null<DocumentData*> changed) {
+			return changed == document && !document->loading();
+		}) | rpl::take(1) | rpl::on_next([=] {
+			const auto success = !document->cancelled()
+				&& document->status != FileDownloadFailed
+				&& document->filepath() == target;
+			finishMediaAction(key, success ? target : QString());
+		}, _lifetime);
+	});
+	DocumentSaveClickHandler::Save(
+		id,
+		document,
+		DocumentSaveClickHandler::Mode::ToFile,
+		started,
+		crl::guard(this, [=] { _pendingMediaActions.remove(key); }));
+}
+
 bool SessionController::openPhotoExternal(
 		not_null<PhotoData*> photo,
 		Data::FileOrigin origin,
 		HistoryItem *item) {
-	if (!OptionExternalMediaViewer.value()
-		|| HasSavingRestriction(item)) {
-		return false;
-	} else if (Core::App().passcodeLocked()) {
+	const auto action = HasSavingRestriction(item)
+		? MediaAction::Internal
+		: chooseMediaAction(false);
+	const auto key = photo->mediaKey();
+	if (!beginMediaAction(key, action)) {
+		return action != MediaAction::Internal;
+	}
+	const auto existing = photo->location(true).name();
+	if (!existing.isEmpty()) {
+		finishMediaAction(key, existing);
 		return true;
 	}
 	const auto media = photo->createMediaView();
-	const auto existing = photo->location(true).name();
-	if (!existing.isEmpty()) {
-		File::Launch(existing, File::LaunchMode::OnlyIfUnlocked);
-		return true;
-	}
 	const auto weak = base::make_weak(this);
 	const auto filepath = FileNameForSave(
 		&session(),
@@ -3723,18 +3770,32 @@ bool SessionController::openPhotoExternal(
 		false);
 	if (!weak) {
 		return true;
-	}
-	if (media->loaded()) {
-		if (media->saveToFile(filepath)) {
-			photo->setLocation(Core::FileLocation(filepath));
-			File::Launch(filepath, File::LaunchMode::OnlyIfUnlocked);
-		}
+	} else if (filepath.isEmpty()) {
+		_pendingMediaActions.remove(key);
 		return true;
 	}
-	_pendingOpenPhoto = { photo, media, filepath };
-	photo->load(origin, LoadFromCloudOrLocal, true);
+	const auto save = crl::guard(this, [=] {
+		if (media->loaded() && media->saveToFile(filepath)) {
+			photo->setLocation(Core::FileLocation(filepath));
+			finishMediaAction(key, filepath);
+		} else {
+			_pendingMediaActions.remove(key);
+		}
+	});
+	if (media->loaded()) {
+		save();
+	} else {
+		photo->loadForExternalViewer(origin, crl::guard(this, [=] {
+			if (photo->cancelled() || photo->failed(Data::PhotoSize::Large)) {
+				_pendingMediaActions.remove(key);
+			} else {
+				save();
+			}
+		}));
+	}
 	return true;
 }
+// T-VFX end
 
 void SessionController::openPhoto(
 		not_null<PhotoData*> photo,
@@ -3784,24 +3845,20 @@ void SessionController::openDocument(
 	if (openSharedStory(item) || openFakeItemStory(message.id, stories)) {
 		return;
 	} else if (showInMediaView) {
-		if (OptionExternalMediaViewer.value()
-			&& !document->isTheme()
-			&& !HasSavingRestriction(item)) {
-			if (Core::App().passcodeLocked()) {
-				return;
+		const auto action = (document->isTheme() || document->forbidsFileSave()
+				|| HasSavingRestriction(item))
+			? MediaAction::Internal
+			: chooseMediaAction(document->isVideoFile() || document->isGifv());
+		const auto key = document->mediaKey();
+		if (beginMediaAction(key, action)) {
+			const auto path = document->filepath(true);
+			if (path.isEmpty()) {
+				saveDocumentForAction(document, message.id);
+			} else {
+				finishMediaAction(key, path);
 			}
-			const auto filepath = document->filepath();
-			if (filepath.isEmpty()) {
-				if (document->loadedInMediaCache()) {
-					_pendingOpenDocumentId = document->id;
-				}
-				DocumentSaveClickHandler::Save(
-					message.id,
-					document,
-					DocumentSaveClickHandler::Mode::ToFile);
-				return;
-			}
-			File::Launch(filepath, File::LaunchMode::OnlyIfUnlocked);
+		}
+		if (action != MediaAction::Internal) {
 			return;
 		}
 		using namespace Media::View;

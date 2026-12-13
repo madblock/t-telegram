@@ -76,13 +76,14 @@ void DocumentSaveClickHandler::Save(
 		Data::FileOrigin origin,
 		not_null<DocumentData*> data,
 		Mode mode,
-		Fn<void()> started) {
-	if (data->isNull()) {
-		return;
-	}
-
+		Fn<void()> started,
+		Fn<void()> cancelled) {
 	const auto toCache = (mode == Mode::ToCacheOrFile && data->saveToCache());
-	if (data->forbidsFileSave() && !(toCache && data->isVideoMessage())) {
+	if (data->isNull()
+		|| (data->forbidsFileSave() && !(toCache && data->isVideoMessage()))) {
+		if (cancelled) {
+			cancelled();
+		}
 		return;
 	}
 	if (toCache) {
@@ -121,6 +122,8 @@ void DocumentSaveClickHandler::Save(
 			if (started) {
 				started();
 			}
+		} else if (cancelled) {
+			cancelled();
 		}
 	}));
 }

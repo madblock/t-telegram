@@ -108,6 +108,15 @@ void PhotoData::load(
 	load(PhotoSize::Large, origin, fromCloud, autoLoading);
 }
 
+void PhotoData::loadForExternalViewer(Data::FileOrigin origin, Fn<void()> finished) {
+	load(origin, LoadFromCloudOrLocal, false);
+	if (const auto &loader = _images[validSizeIndex(PhotoSize::Large)].loader) {
+		loader->lifetime().add(std::move(finished));
+	} else {
+		finished();
+	}
+}
+
 TimeId PhotoData::date() const {
 	return _extendedMediaPreview ? 0 : _dateOrExtendedVideoDuration;
 }

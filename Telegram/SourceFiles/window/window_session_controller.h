@@ -84,7 +84,6 @@ struct SendOptions;
 namespace Data {
 struct CloudTheme;
 enum class CloudThemeType;
-class PhotoMedia;
 class Thread;
 class CommunityInfo;
 class Forum;
@@ -841,6 +840,11 @@ private:
 		const SectionShow &params,
 		MsgId showAtMsgId);
 
+	enum class MediaAction { Internal, Open, Reveal };
+	[[nodiscard]] static MediaAction chooseMediaAction(bool video);
+	[[nodiscard]] bool beginMediaAction(MediaKey key, MediaAction action);
+	void finishMediaAction(MediaKey key, const QString &path);
+	void saveDocumentForAction(not_null<DocumentData*> document, FullMsgId id);
 	[[nodiscard]] bool openPhotoExternal(
 		not_null<PhotoData*> photo,
 		Data::FileOrigin origin,
@@ -925,12 +929,7 @@ private:
 
 	std::unique_ptr<ChatSwitchProcess> _chatSwitchProcess;
 
-	DocumentId _pendingOpenDocumentId = 0;
-	struct PendingOpenPhoto {
-		PhotoData *data = nullptr;
-		std::shared_ptr<Data::PhotoMedia> media;
-		QString filepath;
-	} _pendingOpenPhoto;
+	base::flat_map<MediaKey, MediaAction> _pendingMediaActions;
 
 	base::has_weak_ptr _storyOpenGuard;
 

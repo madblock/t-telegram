@@ -123,6 +123,8 @@ public:
 		LoadFromCloudSetting fromCloud = LoadFromCloudOrLocal,
 		bool autoLoading = false);
 
+	void loadForExternalViewer(Data::FileOrigin origin, Fn<void()> finished);
+
 	[[nodiscard]] static int SideLimit();
 
 	[[nodiscard]] bool hasExact(Data::PhotoSize size) const;
