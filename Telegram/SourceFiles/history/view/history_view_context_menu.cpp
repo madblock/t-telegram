@@ -1864,10 +1864,10 @@ void AddSelectedPathActions(
 	using Action = Platform::File::StudioPathAction;
 	menu->addAction(tr::lng_launch_other_sure(tr::now), [=] {
 		Platform::File::DispatchStudioPath(path, Action::Open);
-	});
+	}, &st::menuIconLeave);
 	menu->addAction(tr::lng_context_show_in_folder(tr::now), [=] {
 		Platform::File::DispatchStudioPath(path, Action::Reveal);
-	});
+	}, &st::menuIconShowInFolder);
 }
 #endif
 
