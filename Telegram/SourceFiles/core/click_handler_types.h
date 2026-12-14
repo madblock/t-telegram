@@ -23,6 +23,7 @@ constexpr auto kTodoListItemIdProperty = 0x08;
 constexpr auto kPollOptionProperty = 0x09;
 constexpr auto kFastShareProperty = 0x0a;
 constexpr auto kOriginalStudioPathProperty = 0x0b;
+constexpr auto kMediaOpenGestureProperty = 0x0c;
 
 namespace Ui {
 class Show;

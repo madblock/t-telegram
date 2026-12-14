@@ -18,7 +18,7 @@ class PopupMenu;
 
 namespace HistoryView {
 
-void AddStudioPathActions(
+bool AddStudioPathActions(
 	not_null<Ui::PopupMenu*> menu,
 	const HistoryItem *item,
 	const ClickHandlerPtr &link,

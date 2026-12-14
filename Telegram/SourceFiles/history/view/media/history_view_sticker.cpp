@@ -571,6 +571,7 @@ void Sticker::refreshLink() {
 			}
 		};
 		_link = std::make_shared<LambdaClickHandler>(crl::guard(this, click));
+		_link->setProperty(kMediaOpenGestureProperty, true);
 	}
 }
 

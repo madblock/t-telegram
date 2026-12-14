@@ -58,6 +58,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_poll.h"
 #include "data/data_session.h"
 #include "data/data_stories.h"
+#include "data/data_story.h"
 #include "data/data_user.h"
 #include "history/view/controls/history_view_suggest_options.h"
 #include "history/view/media/menu/history_view_poll_menu.h"
@@ -434,7 +435,8 @@ void AddDocumentActions(
 		not_null<Ui::PopupMenu*> menu,
 		not_null<DocumentData*> document,
 		HistoryItem *item,
-		not_null<ListWidget*> list) {
+		not_null<ListWidget*> list,
+		bool mediaMenu) {
 	if (document->loading()) {
 		menu->addAction(tr::lng_context_cancel_download(tr::now), [=] {
 			document->cancel();
@@ -449,7 +451,7 @@ void AddDocumentActions(
 			document->session().settings().autoDownload(),
 			item->history()->peer,
 			document);
-		if (notAutoplayedGif) {
+		if (notAutoplayedGif && !mediaMenu) {
 			const auto weak = base::make_weak(list.get());
 			menu->addAction(tr::lng_context_open_gif(tr::now), [=] {
 				if (const auto strong = weak.get()) {
@@ -487,7 +489,12 @@ void AddDocumentActions(
 			[=] { ToggleFavedSticker(controller, document, contextId); },
 			isFaved ? &st::menuIconUnfave : &st::menuIconFave);
 	}
-	if (!document->filepath(true).isEmpty()) {
+	const auto legacyLocate = !Platform::IsWindows() || (item
+		&& !list->hasCopyMediaRestriction(item)
+		&& !document->forbidsFileSave()
+		&& !(item->media() && item->media()->storyId()));
+	if (!mediaMenu && legacyLocate
+		&& !document->filepath(!Platform::IsWindows()).isEmpty()) {
 		menu->addAction(
 			(Platform::IsMac()
 				? tr::lng_context_show_in_finder(tr::now)
@@ -1849,20 +1856,88 @@ ContextMenuRequest::ContextMenuRequest(
 : navigation(navigation) {
 }
 
+bool AddMessageMediaActions(
+		not_null<Ui::PopupMenu*> menu,
+		not_null<Window::SessionController*> controller,
+		not_null<HistoryItem*> item,
+		const ClickHandlerPtr &link) {
+	const auto media = item->media();
+	if (!Platform::IsWindows() || !media
+		|| item->isSending() || item->hasFailed() || item->isSponsored()
+		|| media->ttlSeconds() || media->invoice()) {
+		return false;
+	}
+	const auto file = dynamic_cast<FileClickHandler*>(link.get());
+	if (file && file->context() && file->context() != item->fullId()) {
+		return false;
+	}
+	const auto customBody = link && link->property(kMediaOpenGestureProperty).toBool();
+	const auto body = dynamic_cast<PhotoOpenClickHandler*>(file)
+		|| (dynamic_cast<DocumentOpenClickHandler*>(file)
+			&& !dynamic_cast<VoiceSeekClickHandler*>(file))
+		|| customBody;
+	if (link && !file && !customBody) {
+		return false;
+	}
+	if (!body && (item->isMediaSensitive() || media->hasSpoiler())) {
+		return false;
+	}
+	auto storyId = media->storyId();
+	const auto fakeStory = !peerIsChat(item->fullId().peer) && IsStoryMsgId(item->id);
+	if (fakeStory) {
+		storyId = { item->fullId().peer, StoryIdFromMsgId(item->id) };
+	}
+	auto photo = media->photo();
+	auto document = media->document();
+	if (storyId) {
+		const auto story = controller->session().data().stories().lookup(storyId);
+		if (!story || (*story)->call()) {
+			return false;
+		}
+		photo = (*story)->photo();
+		document = (*story)->document();
+	} else if (media->webpage()) {
+		if (const auto clicked = dynamic_cast<DocumentClickHandler*>(file)) {
+			document = clicked->document();
+			photo = nullptr;
+		} else if (const auto clicked = dynamic_cast<PhotoClickHandler*>(file)) {
+			photo = clicked->photo();
+			document = nullptr;
+		} else {
+			return false;
+		}
+	}
+	if ((!photo && !document)
+		|| (photo && (photo->isNull() || photo->extendedMediaPreview()))
+		|| (document && (document->isNull()
+			|| (document->sticker() && !customBody)))) {
+		return false;
+	}
+	using Surface = Window::SessionController::MediaMenuSurface;
+	controller->addMediaMenuActions(
+		Ui::Menu::CreateAddActionCallback(menu),
+		photo,
+		document,
+		storyId ? Data::FileOrigin(storyId) : Data::FileOrigin(item->fullId()),
+		(storyId && !fakeStory) ? item->fullId() : FullMsgId(),
+		body ? Surface::Body : Surface::Message);
+	return true;
+}
+
 #ifdef Q_OS_WIN
 // T-VFX TT-004 Selected and hovered path actions
-void AddStudioPathActions(
+bool AddStudioPathActions(
 		not_null<Ui::PopupMenu*> menu,
 		const HistoryItem *item,
 		const ClickHandlerPtr &link,
 		const TextForMimeData &selection,
 		int selectionOffset) {
 	if (!item || item->forbidsForward() || !item->history()->peer->allowsForwarding()) {
-		return;
+		return false;
 	}
 	const auto handler = std::dynamic_pointer_cast<MonospaceClickHandler>(link);
 	if (!handler && selection.empty()) {
-		return;
+		return false;
 	}
 	const auto hovered = handler ? handler->activeStudioPath() : QString();
 	const auto &text = selection.rich.text;
@@ -1877,7 +1952,7 @@ void AddStudioPathActions(
 			selection.empty() ? nullptr : &selected, link, original, selectionOffset);
 	}
 	if (path.isEmpty()) {
-		return;
+		return false;
 	}
 	const auto session = base::make_weak(&item->history()->session());
 	const auto id = item->fullId();
@@ -1889,12 +1964,37 @@ void AddStudioPathActions(
 				: handler->activeStudioPath() == path);
 	};
 	using Action = Platform::File::StudioPathAction;
-	menu->addAction(tr::lng_launch_other_sure(tr::now), [=] {
-		if (available()) {
-			Platform::File::DispatchStudioPath(path, Action::Open);
-		}
-	}, &st::menuIconLeave);
-	menu->addAction(tr::lng_context_show_in_folder(tr::now), [=] {
+	const auto clickable = !hovered.isEmpty() && hovered == path
+		&& (!useSelection || input == handler->originalText()
+			|| input == Platform::File::DisplayStudioPath(handler->originalText()));
+	const auto openFirst = !clickable || TVfx::Enabled(TVfx::kOpenPaths);
+	const auto hint = [&](bool primary) {
+		return !clickable ? QString() : primary ? u"\tLMB"_q : u"\tCtrl-LMB"_q;
+	};
+	const auto addOpen = [&] {
+		menu->addAction(tr::lng_launch_other_sure(tr::now) + hint(openFirst), [=] {
+			if (available()) {
+				Platform::File::DispatchStudioPath(path, Action::Open);
+			}
+		}, &st::menuIconLeave);
+	};
+	const auto addCopy = [&] {
+		menu->addAction(tr::lng_mediaview_copy(tr::now) + hint(!openFirst), [=] {
+			if (available()) {
+				TextUtilities::SetClipboardText(TextForMimeData::Simple(
+					Platform::File::DisplayStudioPath(original)));
+			}
+		}, &st::menuIconCopy);
+	};
+	if (openFirst) {
+		addOpen();
+		addCopy();
+	} else {
+		addCopy();
+		addOpen();
+	}
+	menu->addAction(tr::lng_tvfx_locate(tr::now)
+			+ (clickable ? u"\tShift-LMB"_q : QString()), [=] {
 		if (available()) {
 			Platform::File::DispatchStudioPath(path, Action::Reveal);
 		}
@@ -1905,6 +2005,7 @@ void AddStudioPathActions(
 				Platform::File::ForwardStudioPath(original)));
 		}
 	}, &st::menuIconCopy);
+	return true;
 }
 #endif
 
@@ -2020,12 +2121,21 @@ void FillContextMenuItems(
 	}
 
 	AddTopMessageActions(result, request, list);
+	const auto context = list->elementContext();
+	const auto messageMenu = (context == Context::History)
+		|| (context == Context::Replies)
+		|| (context == Context::Pinned)
+		|| (context == Context::Monoforum)
+		|| (context == Context::SavedSublist)
+		|| (context == Context::ScheduledTopic);
+	const auto mediaMenu = Platform::IsWindows() && messageMenu && item
+		&& !hasSelection && !list->hasCopyMediaRestriction(item)
+		&& AddMessageMediaActions(result, list->controller(), item, link);
 	if (lnkPhoto && request.selectedItems.empty()) {
 		AddPhotoActions(result, lnkPhoto, item, list);
 	} else if (lnkDocument) {
-		AddDocumentActions(result, lnkDocument, item, list);
+		AddDocumentActions(result, lnkDocument, item, list, mediaMenu);
 	} else if (poll) {
-		const auto context = list->elementContext();
 		AddPollActions(
 			result,
 			poll,
@@ -2079,7 +2189,7 @@ void FillContextMenuItems(
 			}
 		}
 		if (const auto document = media ? media->getDocument() : nullptr) {
-			AddDocumentActions(result, document, view->data(), list);
+			AddDocumentActions(result, document, view->data(), list, mediaMenu);
 		}
 		const auto automaticPath = dynamic_cast<MonospaceClickHandler*>(link.get());
 		if ((!link || (automaticPath && automaticPath->automaticPath()))

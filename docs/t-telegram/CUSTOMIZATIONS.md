@@ -2,6 +2,12 @@
 
 Task 001 · Windows x64 · 12 December 2026. This is a source inventory. Acceptance checks below are proposed, and no interactive tests were run. Paths and line numbers refer to the preserved working tree under `Telegram/SourceFiles/` unless indicated otherwise.
 
+## Task 007C Windows context menus
+
+Media bodies show the shortcuts in the click matrix below. Image, video and GIF/GIFV menus put the preferred viewer first. Other files retain their ordinary action and offer explicit external opening and location. Shared stories use story download rights. Captions, transfer controls and already-open viewers omit media shortcuts. A clickable path takes priority over its attachment at the pointer.
+
+Path menus offer Open, Copy, Locate and **Copy with "/"**. A clickable path lists the ordinary action first. A selection without a matching click handler has no hints. Copy follows the Windows separator setting and **Copy with "/"** always uses forward slashes.
+
 ## Task 007B Windows message paths
 
 Ordinary message text and captions rendered in the message body recognize studio paths under the configured UNC root. Whitespace ends a path even in quotes. The local text renderer preserves existing links, spoilers and code. Inline monospace and exact selections still accept spaces. Separate grouped-document captions, rich pages and fenced code blocks keep their upstream rendering.

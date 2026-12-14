@@ -32,9 +32,16 @@ The first manual Debug x64 build reported a missing `Platform::IsWindows()` decl
 5. Change modifiers and settings while a save is pending. Cancel once, interrupt a download, retry and repeat a click. Check for zero dispatch after failure/cancel and one requested action after success. Lock the app before completion.
 6. Switch accounts, restart and restore defaults. Confirm the pre-existing video preference and custom root survive the upgrade, an old disabled media master has no effect, and unrelated settings survive reset.
 
+## Task 007C manual acceptance
+
+1. Change the image, video and GIF preferences independently and reopen each menu. Try ordinary media, file attachments and individual album tiles in a chat, a reply and pinned messages. Select the nonpreferred viewer with Shift held.
+2. Check Ctrl-LMB and Shift-LMB on a round video, animated sticker and downloadable story. Open a file from cache, locate a fresh download, then cancel a fresh request. Only successful completion should launch or reveal anything. Verify protected content has no export actions.
+3. Compare a recognized path in text and a caption, an inline monospace path and a manually selected path. Toggle ordinary Open and Windows separators. Check both clipboard formats, a single path action group and Windows Debug **Copy debug info**.
+4. Right-click a caption, a download control and the open viewer. Check that hints match the control under the pointer and that Locate selects the intended file in Explorer.
+
 ## Task 007B manual acceptance
 
-Source implementation is ready for the next grouped Windows Debug build.
+The user compiled and tested `e596108fb0` and accepted trusted-root recognition and its context menus.
 
 1. In a message and a photo caption, try two trusted paths, mixed case and separators, internal dots and surrounding quotes or parentheses. Check whitespace termination, a sibling root, traversal, an existing hyperlink and a spoiler.
 2. On automatic and inline monospace paths, try ordinary click, Ctrl, Shift and Ctrl+Shift with both ordinary-click defaults. Check direct reveal and the existing Open confirmation for an unlisted suffix.

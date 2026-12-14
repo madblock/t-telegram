@@ -80,7 +80,7 @@ TextWithEntities StoryMention::subtitle() {
 
 ClickHandlerPtr StoryMention::createViewLink() {
 	const auto itemId = _parent->data()->fullId();
-	return std::make_shared<LambdaClickHandler>(crl::guard(this, [=](
+	const auto link = std::make_shared<LambdaClickHandler>(crl::guard(this, [=](
 			ClickContext) {
 		if (const auto photo = _story->photo()) {
 			_parent->delegate()->elementOpenPhoto(photo, itemId);
@@ -88,6 +88,8 @@ ClickHandlerPtr StoryMention::createViewLink() {
 			_parent->delegate()->elementOpenDocument(video, itemId);
 		}
 	}));
+	link->setProperty(kMediaOpenGestureProperty, true);
+	return link;
 }
 
 void StoryMention::draw(

@@ -544,7 +544,7 @@ void DispatchStudioPath(const QString &path, StudioPathAction action) {
 				dispatch();
 			},
 			.confirmText = (action == StudioPathAction::Reveal)
-				? tr::lng_context_show_in_folder()
+				? tr::lng_tvfx_locate()
 				: tr::lng_launch_other_sure(),
 		}));
 	}

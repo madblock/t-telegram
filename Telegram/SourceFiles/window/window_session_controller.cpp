@@ -127,6 +127,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/format_values.h" // Ui::FormatPhone.
 #include "ui/text/text_utilities.h"
 #include "ui/toast/toast.h"
+#include "ui/widgets/menu/menu_add_action_callback.h"
 #include "ui/delayed_activation.h"
 #include "ui/dynamic_thumbnails.h"
 #include "ui/ui_utility.h"
@@ -139,6 +140,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_chat_helpers.h"
 #include "styles/style_dialogs.h"
 #include "styles/style_layers.h" // st::boxLabel
+#include "styles/style_menu_icons.h"
 #include "styles/style_window.h"
 
 #include <QtGui/QGuiApplication>
@@ -3697,7 +3699,8 @@ auto SessionController::mediaRequest(
 		MediaAction action,
 		Data::FileOrigin origin,
 		DocumentData *document,
-		FullMsgId shared)
+		FullMsgId shared,
+		bool fromMenu)
 -> PendingMediaAction {
 	const auto allowed = [weak = base::make_weak(this), origin, document, shared] {
 		const auto that = weak.get();
@@ -3720,7 +3723,8 @@ auto SessionController::mediaRequest(
 		}
 		return true;
 	};
-	const auto explicitAction = std::holds_alternative<FullStoryId>(origin.data)
+	const auto explicitAction = fromMenu
+		|| std::holds_alternative<FullStoryId>(origin.data)
 		|| (Platform::IsWindows()
 			&& (QGuiApplication::keyboardModifiers()
 				& (Qt::ShiftModifier | Qt::ControlModifier)));
@@ -3827,13 +3831,15 @@ void SessionController::openDocumentExternal(
 
 bool SessionController::handlePhotoClick(
 		not_null<PhotoData*> photo,
-		Data::FileOrigin origin) {
+		Data::FileOrigin origin,
+		bool openInternally) {
 	if (photo->extendedMediaPreview()) {
 		return false;
 	}
-	const auto action = chooseMediaAction(Platform::IsWindows()
-		? TVfx::Enabled(TVfx::kExternalImage)
-		: OptionExternalMediaViewer.value());
+	const auto action = openInternally ? MediaAction::Internal
+		: chooseMediaAction(Platform::IsWindows()
+			? TVfx::Enabled(TVfx::kExternalImage)
+			: OptionExternalMediaViewer.value());
 	auto request = mediaRequest(action, origin);
 	const auto external = request.action != MediaAction::Internal;
 	openPhotoExternal(photo, origin, std::move(request));
@@ -3906,7 +3912,7 @@ void SessionController::openPhoto(
 	const auto origin = message.id
 		? Data::FileOrigin(message.id)
 		: Data::FileOrigin();
-	if (handlePhotoClick(photo, origin)) {
+	if (handlePhotoClick(photo, origin, message.openInternally)) {
 		return;
 	}
 	_window->openInMediaView(Media::View::OpenRequest(
@@ -3952,9 +3958,10 @@ void SessionController::openDocument(
 		: Data::FileOrigin();
 	if (!videoTimestampOverride
 		&& (windows || (showInMediaView && !document->isTheme()))) {
-		const auto action = chooseMediaAction(windows
-			? (!preference.empty() && TVfx::Enabled(preference))
-			: OptionExternalMediaViewer.value());
+		const auto action = message.openInternally ? MediaAction::Internal
+			: chooseMediaAction(windows
+				? (!preference.empty() && TVfx::Enabled(preference))
+				: OptionExternalMediaViewer.value());
 		auto request = mediaRequest(action, origin, document);
 		request.opened = opened;
 		const auto external = request.action != MediaAction::Internal;
@@ -4000,6 +4007,113 @@ void SessionController::openDocument(
 		message.monoforumPeerId,
 		message.showDrawButton,
 		std::move(opened));
+}
+
+void SessionController::addMediaMenuActions(
+		const Ui::Menu::MenuCallback &add,
+		PhotoData *photo,
+		DocumentData *document,
+		Data::FileOrigin origin,
+		FullMsgId shared,
+		MediaMenuSurface surface) {
+	if (!Platform::IsWindows() || (!photo && !document)
+		|| (photo && (photo->isNull() || photo->extendedMediaPreview()))
+		|| (document && document->isNull())) {
+		return;
+	}
+	const auto message = std::get_if<FullMsgId>(&origin.data);
+	const auto messageId = message ? *message : shared;
+	const auto story = std::get_if<FullStoryId>(&origin.data);
+	const auto storyId = story ? *story : FullStoryId();
+	const auto request = mediaRequest(
+		MediaAction::Open, origin, document, shared, true);
+	const auto canExport = request.allowed();
+	const auto viewer = (surface == MediaMenuSurface::Viewer);
+	const auto body = (surface == MediaMenuSurface::Body);
+	const auto preference = storyId ? std::string_view()
+		: photo ? std::string_view(TVfx::kExternalImage)
+		: TVfx::ViewerPreference(document);
+	const auto externalFirst = !preference.empty() && TVfx::Enabled(preference);
+	const auto primary = body ? u"\tLMB"_q : QString();
+	const auto alternate = body ? u"\tCtrl-LMB"_q : QString();
+	const auto dispatch = [=](MediaAction action) {
+		auto selected = request;
+		selected.action = action;
+		if (photo) {
+			openPhotoExternal(photo, origin, std::move(selected));
+		} else {
+			openDocumentExternal(document, origin, std::move(selected));
+		}
+	};
+	const auto openInternal = crl::guard(this, [=] {
+		if (Core::App().passcodeLocked()) {
+			return;
+		} else if (storyId) {
+			const auto current = session().data().stories().lookup(storyId);
+			if (!current || (*current)->photo() != photo
+				|| (*current)->document() != document) {
+				return;
+			}
+			dispatch(MediaAction::Internal);
+			openPeerStory(
+				session().data().peer(storyId.peer),
+				storyId.story,
+				Data::StoriesContext{ Data::StoriesContextSingle() },
+				MediaAction::Internal,
+				shared);
+			return;
+		}
+		const auto item = session().data().message(messageId);
+		const auto media = item ? item->media() : nullptr;
+		if (!media || media->ttlSeconds() || media->storyId()
+			|| (!media->webpage()
+				&& (photo ? media->photo() != photo : media->document() != document))) {
+			return;
+		}
+		const auto context = MessageContext{
+			.id = messageId,
+			.topicRootId = item->topicRootId(),
+			.monoforumPeerId = item->sublistPeerId(),
+			.showDrawButton = Data::CanSendAnyOf(
+				item->history()->peer,
+				Data::FilesSendRestrictions()),
+			.openInternally = true,
+		};
+		if (photo) {
+			openPhoto(photo, context);
+		} else {
+			openDocument(document, true, context);
+		}
+	});
+	const auto addInternal = [&] {
+		if (!viewer && (storyId || !preference.empty())
+			&& !(document && document->inappPlaybackFailed()
+				&& (document->isVideoForPlayback() || document->isAnimation()))) {
+			add(tr::lng_tvfx_open_internal(tr::now)
+					+ ((canExport && externalFirst) ? alternate : primary),
+				openInternal,
+				&st::menuIconShowInChat);
+		}
+	};
+	const auto addExternal = [&] {
+		if (canExport) {
+			add(tr::lng_tvfx_open_external(tr::now) + (externalFirst ? primary : alternate),
+				crl::guard(this, [=] { dispatch(MediaAction::Open); }),
+				viewer ? &st::mediaMenuIconShare : &st::menuIconLeave);
+		}
+	};
+	if (externalFirst) {
+		addExternal();
+		addInternal();
+	} else {
+		addInternal();
+		addExternal();
+	}
+	if (canExport) {
+		add(tr::lng_tvfx_locate(tr::now) + (body ? u"\tShift-LMB"_q : QString()),
+			crl::guard(this, [=] { dispatch(MediaAction::Reveal); }),
+			viewer ? &st::mediaMenuIconShowInFolder : &st::menuIconShowInFolder);
+	}
 }
 
 bool SessionController::handleStoryAction(

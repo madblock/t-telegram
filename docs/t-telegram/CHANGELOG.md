@@ -1,7 +1,12 @@
 # Changelog
 
+## Task 007C · Context-menu actions and mouse shortcuts
+
+- Windows media and path menus show explicit actions and the mouse shortcuts available at the pointer. The preferred action appears first.
+
 ## Task 007B · Studio paths in messages
 
+- Accepted at `e596108fb0` after the user compiled and tested automatic trusted-root recognition and its context menus.
 - Added trusted-root links, Windows separator display and path-specific copying to the Windows chat view. Automatic, monospace and selected paths share one context menu. [Manual checks](TESTING.md#task-007b-manual-acceptance)
 
 ## Task 007A · Unified path and media clicks

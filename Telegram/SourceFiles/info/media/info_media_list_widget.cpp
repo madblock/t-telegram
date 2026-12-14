@@ -1574,6 +1574,13 @@ void ListWidget::showContextMenu(
 		? _overLayout->getDocument()
 		: nullptr;
 	const auto document = rowDocument ? rowDocument : lnkDocument;
+	const auto controller = _controller->parentController();
+	const auto mediaMenu = Platform::IsWindows()
+		&& !_controller->isDownloads() && !_controller->musicPeer()
+		&& overSelected == SelectionState::NoSelectedItems
+		&& &item->history()->session() == &controller->session()
+		&& (_controller->storiesPeer() || (item->isHistoryEntry() && item->allowsForward()))
+		&& HistoryView::AddMessageMediaActions(_contextMenu, controller, item, link);
 	using ExternalState = Data::DownloadManager::ExternalLoadingState;
 	const auto externalState = _controller->isDownloads()
 		? Core::App().downloadManager().loadingExternalState(item)
@@ -1596,7 +1603,7 @@ void ListWidget::showContextMenu(
 				},
 				&st::menuIconCancel);
 		} else {
-			const auto filepath = _provider->showInFolderPath(item, document);
+			const auto filepath = mediaMenu ? QString() : _provider->showInFolderPath(item, document);
 			if (!filepath.isEmpty()) {
 				const auto handler = base::fn_delayed(
 					st::defaultDropdownMenu.menu.ripple.hideDuration,

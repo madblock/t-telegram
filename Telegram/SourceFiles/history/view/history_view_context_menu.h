@@ -72,6 +72,12 @@ void InsertPollVoteRestrictionsLabel(
 	not_null<HistoryItem*> item,
 	not_null<PollData*> poll);
 
+bool AddMessageMediaActions(
+	not_null<Ui::PopupMenu*> menu,
+	not_null<Window::SessionController*> controller,
+	not_null<HistoryItem*> item,
+	const ClickHandlerPtr &link);
+
 void AddPostLinkAction(
 	not_null<Ui::PopupMenu*> menu,
 	not_null<Window::SessionController*> controller,

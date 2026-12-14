@@ -3175,7 +3175,10 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 		}
 	};
 	auto rateTranscriptionItem = (HistoryItem*)(nullptr);
-	const auto addDocumentActions = [&](not_null<DocumentData*> document, HistoryItem *item) {
+	const auto addDocumentActions = [&](
+			not_null<DocumentData*> document,
+			HistoryItem *item,
+			bool mediaMenu = false) {
 		if (document->loading()) {
 			_menu->addAction(tr::lng_context_cancel_download(tr::now), [=] {
 				cancelContextDownload(document);
@@ -3191,7 +3194,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 						item->history()->peer,
 						document);
 			}();
-			if (notAutoplayedGif) {
+			if (notAutoplayedGif && !mediaMenu) {
 				_menu->addAction(tr::lng_context_open_gif(tr::now), [=] {
 					openContextGif(itemId);
 				}, &st::menuIconShowInChat);
@@ -3202,7 +3205,12 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 				}, &st::menuIconGif);
 			}
 		}
-		if (!document->filepath(true).isEmpty()) {
+		const auto legacyLocate = !Platform::IsWindows() || (item
+			&& !hasCopyMediaRestriction(item)
+			&& !document->forbidsFileSave()
+			&& !(item->media() && item->media()->storyId()));
+		if (!mediaMenu && legacyLocate
+			&& !document->filepath(!Platform::IsWindows()).isEmpty()) {
 			_menu->addAction(Platform::IsMac() ? tr::lng_context_show_in_finder(tr::now) : tr::lng_context_show_in_folder(tr::now), [=] {
 				showContextInFolder(document);
 			}, &st::menuIconShowInFolder);
@@ -3514,10 +3522,13 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 		}
 		addItemActions(item, item);
 		if (!selectedState.count) {
+			const auto mediaMenu = Platform::IsWindows() && item && isUponSelected <= 0
+				&& !hasCopyMediaRestriction(item)
+				&& HistoryView::AddMessageMediaActions(_menu, controller, item, link);
 			if (lnkPhoto) {
 				addPhotoActions(lnkPhoto, item);
 			} else {
-				addDocumentActions(lnkDocument, item);
+				addDocumentActions(lnkDocument, item, mediaMenu);
 			}
 		}
 		if (item
@@ -3717,6 +3728,13 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 			addTodoListAction(partItemOrLeader);
 			addItemActions(item, albumPartItem);
 			if (item && !isUponSelected) {
+				const auto target = (!asGroup || !view || !view->textItem())
+					? partItemOrLeader
+					: view->textItem();
+				if (Platform::IsWindows() && target && !hasCopyMediaRestriction(target)
+					&& !hasCopyMediaRestriction(item)) {
+					HistoryView::AddMessageMediaActions(_menu, controller, target, link);
+				}
 				const auto media = (view ? view->media() : nullptr);
 				const auto mediaHasTextForCopy = media && media->hasTextForCopy();
 				if (const auto document = media ? media->getDocument() : nullptr) {

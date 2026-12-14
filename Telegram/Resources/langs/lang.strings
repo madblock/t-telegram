@@ -9738,7 +9738,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_tvfx_root_invalid" = "Enter an absolute network path with a server and share name.";
 "lng_tvfx_filesystem_about" = "Click to copy or open a path according to your preference. Ctrl performs the alternative action. Shift shows the target in Explorer.";
 "lng_tvfx_monospace_about" = "Enable file path actions for monospace text.";
-"lng_tvfx_selected_about" = "Add Open, Show in Folder and Copy with \"/\" for selected paths.";
+"lng_tvfx_selected_about" = "Add Open, Copy, Locate and Copy with \"/\" for selected paths.";
 "lng_tvfx_open_paths" = "Open paths on ordinary click";
 "lng_tvfx_open_paths_about" = "Click to open a path instead of copying it. Ctrl reverses this behavior.";
 "lng_tvfx_root_description" = "Network directory trusted for studio file operations.";
@@ -9759,6 +9759,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_tvfx_automatic_about" = "Make recognized studio file paths in ordinary messages clickable.";
 "lng_tvfx_windows_separators" = "Display paths with Windows separators";
 "lng_tvfx_windows_separators_about" = "Display recognized paths using backslashes instead of forward slashes.";
+"lng_tvfx_open_internal" = "Open Internally";
+"lng_tvfx_open_external" = "Open Externally";
+"lng_tvfx_locate" = "Locate";
 "lng_tvfx_copy_forward" = "Copy with \"/\"";
 
 // Keys finished

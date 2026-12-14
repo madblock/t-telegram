@@ -78,6 +78,10 @@ struct PreparedList;
 struct PreparedBundle;
 } // namespace Ui
 
+namespace Ui::Menu {
+struct MenuCallback;
+} // namespace Ui::Menu
+
 namespace Api {
 struct SendOptions;
 } // namespace Api
@@ -618,7 +622,16 @@ public:
 		MsgId topicRootId;
 		PeerId monoforumPeerId;
 		bool showDrawButton = false;
+		bool openInternally = false;
 	};
+	enum class MediaMenuSurface { Body, Message, Viewer };
+	void addMediaMenuActions(
+		const Ui::Menu::MenuCallback &add,
+		PhotoData *photo,
+		DocumentData *document,
+		Data::FileOrigin origin,
+		FullMsgId shared,
+		MediaMenuSurface surface);
 	void openPhoto(
 		not_null<PhotoData*> photo,
 		MessageContext message,
@@ -856,7 +869,10 @@ private:
 		not_null<DocumentData*> document,
 		Data::FileOrigin origin,
 		PendingMediaAction request);
-	[[nodiscard]] bool handlePhotoClick(not_null<PhotoData*> photo, Data::FileOrigin origin);
+	[[nodiscard]] bool handlePhotoClick(
+		not_null<PhotoData*> photo,
+		Data::FileOrigin origin,
+		bool openInternally = false);
 	void openPhotoExternal(
 		not_null<PhotoData*> photo,
 		Data::FileOrigin origin,
@@ -865,7 +881,8 @@ private:
 		MediaAction action,
 		Data::FileOrigin origin,
 		DocumentData *document = nullptr,
-		FullMsgId shared = {});
+		FullMsgId shared = {},
+		bool fromMenu = false);
 	void openPeerStory(
 		not_null<PeerData*> peer,
 		StoryId storyId,

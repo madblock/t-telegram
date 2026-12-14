@@ -7,6 +7,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "media/view/media_view_overlay_widget.h"
 
+#ifdef Q_OS_WIN
+#include "history/view/history_view_selected_path.h"
+#endif
+
 #include "api/api_attached_stickers.h"
 #include "api/api_peer_photo.h"
 #include "api/api_polls.h"
@@ -2355,8 +2359,33 @@ void OverlayWidget::fillContextMenuActions(
 			? &st::mediaMenuIconArchiveStory
 			: &st::mediaMenuIconSaveStory));
 	}
-	if ((!story || story->canDownloadChecked())
+	auto pathMenu = false;
+#ifdef Q_OS_WIN
+	if (_message && position && !_fullScreenVideo && !hasCopyMediaRestriction()
+		&& _captionRect.contains(*position)) {
+		updateOver(*position);
+		pathMenu = HistoryView::AddStudioPathActions(
+			_menu, _message, ClickHandler::getActive(), {});
+		if (pathMenu) {
+			addAction({ .isSeparator = true });
+		}
+	}
+#endif
+	const auto mediaWindow = (Platform::IsWindows() && !pathMenu
+		&& (story || _message || (_photo && _peer))
+		&& !_gallery && !_screenshotProtected && !currentPollAnswer() && (_photo || _document)
+		&& !hasCopyMediaRestriction()) ? findWindow(false) : nullptr;
+	if (mediaWindow) {
+		const auto origin = story ? Data::FileOrigin(story->fullId())
+			: _message ? Data::FileOrigin(_message->fullId())
+			: _peer->isUser()
+			? Data::FileOrigin(Data::FileOriginUserPhoto(peerToUser(_peer->id), _photo->id))
+			: Data::FileOrigin(Data::FileOriginPeerPhoto(_peer->id));
+		mediaWindow->addMediaMenuActions(addAction, _photo, _document, origin, {},
+			Window::SessionController::MediaMenuSurface::Viewer);
+	} else if (!pathMenu && (!story || story->canDownloadChecked())
 		&& _document
+		&& (!Platform::IsWindows() || (!hasCopyMediaRestriction() && !_document->forbidsFileSave()))
 		&& !_document->filepath(true).isEmpty()
 		&& !(_message && _message->forbidsSaving())) {
 		const auto text = Platform::IsMac()
