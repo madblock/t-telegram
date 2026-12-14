@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/media/history_view_sticker.h"
 
 #include "base/options.h"
+#include "base/platform/base_platform_info.h"
 #include "boxes/sticker_set_box.h"
 #include "chat_helpers/stickers_lottie.h"
 #include "core/application.h"

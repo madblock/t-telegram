@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "api/api_transcribes.h"
 #include "apiwrap.h"
+#include "base/platform/base_platform_info.h"
 #include "core/application.h" // Application::showDocument.
 #include "core/core_settings.h"
 #include "data/data_document.h"

@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/media/history_view_file.h"
 
+#include "base/platform/base_platform_info.h"
 #include "core/tvfx_settings.h"
 #include "data/data_document.h"
 #include "data/data_file_click_handler.h"

@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_document.h"
 
 #include "base/base_file_utilities.h"
+#include "base/platform/base_platform_info.h"
 #include "boxes/abstract_box.h" // Ui::hideLayer().
 #include "core/application.h"
 #include "core/file_utilities.h"

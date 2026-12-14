@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/media/history_view_photo.h"
 
+#include "base/platform/base_platform_info.h"
 #include "boxes/send_credits_box.h"
 #include "core/application.h"
 #include "core/ui_integration.h"

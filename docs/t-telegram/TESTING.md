@@ -23,6 +23,8 @@ The user compiled and tested Task 006 and accepted the settings page, persistenc
 
 ## Task 007A grouped Debug acceptance
 
+The first manual Debug x64 build reported a missing `Platform::IsWindows()` declaration in five translation units. Each now directly includes the platform-info header. The corrected build and runtime checks are pending.
+
 1. Confirm the six switches, trusted root, labels and descriptions in light and dark themes. Check that the old Experimental viewer control is gone and the emoji/sticker/GIF panel option still works.
 2. Exercise the [click matrices](CUSTOMIZATIONS.md#task-007a-windows-interactions) with both path defaults. Include plain monospace, a trusted path, a sibling UNC root and an unlisted suffix. Toggle monospace and selected menus separately. Check both icons, copy restrictions and Debug selection info.
 3. Independently invert each viewer preference. Exercise a photo, image file, ordinary video, file attachment, animated GIF and MP4 GIFV. Try ordinary, Ctrl, Shift and Ctrl+Shift on cached and uncached assets. Verify the saved file selected in Explorer is the clicked asset.
