@@ -14,6 +14,8 @@ The user subsequently compiled and tested the corrected Debug x64 build and acce
 
 ## Future Release qualification
 
+Use the [offline Release linking procedure](OFFLINE_LINKING.md) to link existing compiled objects on a higher-memory Windows workstation.
+
 The manual Release wrapper requested two MSBuild jobs (`--parallel 2`), `CL_MPCount=2` and two Cargo jobs. The generated Debug and Release projects enable MSVC multiprocess compilation (`/MP`). The IDE's effective concurrency during the two Debug attempts is unknown. Release uses `/O2 /Ob2 /DNDEBUG`, static multithreaded CRT, `/Z7`, reference elimination, PDB generation with `/PDBPAGESIZE:8192` and `/INCREMENTAL:NO`. The generated project prefers x64 tools. The special target is empty, the LTO option is conditional on a special target, and the generated Telegram Release settings do not request `/GL` or `/LTCG`.
 
 For a separately authorized manual attempt, use an idle workstation and the existing Release objects. Verify x64 host tools and capture physical memory, commit headroom, pagefile allocation, C: and N: free space before the build and around linking. Set one MSBuild project at a time (`--parallel 1`), one compiler process (`/p:CL_MPCount=1`) and one Cargo job if needed. Keep LTO disabled. Serialization can reduce overlapping compiler/PCH allocations. A single final linker can still exhaust available memory. If it does, review measured peak commit and consider an adequately provisioned x64 build host or an administrator-reviewed capacity plan before another attempt. [Microsoft's C3859 guidance](https://learn.microsoft.com/en-us/cpp/error-messages/compiler-errors-2/compiler-error-c3859?view=msvc-170)
