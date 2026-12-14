@@ -40,7 +40,7 @@ Use lexical recognition and normalization. Rendering, ordinary copying, path rec
 
 ## Automatic recognition in ordinary messages
 
-Recognize one or more paths beginning with the configurable studio root, including messages without monospace entities. The default `//Server2/Files/Projects/` is approved for public disclosure. The root identifies studio paths in text. Drive mapping, path translation and general-purpose URL recognition are outside this feature. Accept forward, backward and mixed separators and case differences in the UNC root. Normalize for local Windows dispatch while preserving message content, copying and entities sent to Telegram servers. Ctrl opens and Shift reveals, with Shift precedence.
+Recognize one or more paths beginning with the configurable studio root, including messages without monospace entities. The default `//Server2/Files/Projects/` is approved for public disclosure. The root identifies studio paths in text. Drive mapping, path translation and general-purpose URL recognition are outside this feature. Accept forward, backward and mixed separators and case differences in the UNC root. Normalize for local Windows dispatch while preserving message content, copying and entities sent to Telegram servers. Ctrl reverses the ordinary copy/open preference. Shift always reveals.
 
 Representative file inputs, followed by normalized Windows dispatch:
 
@@ -58,11 +58,11 @@ Open uses the workstation's associated player, such as QuickTime where configure
 \\server2\Files\PROJECTS\Umka_CGF\CG\108_0070\RENDER\108_0070_v043.falling_snow\
 ```
 
-Keep interior dots. Whitespace or end of line with surrounding punctuation handled separately is an initial parsing proposal. Selected and monospace ranges already supply boundaries and can contain spaces. Finalize punctuation, boundaries, additional formats, ordinary-click behavior and clickable styling during design.
+Keep interior dots. Whitespace terminates recognition, including inside quotes. Exclude surrounding quotes and sentence punctuation. Selected and inline monospace paths can contain spaces. Display and path-specific copying default to Windows separators. **Copy with "/"** always copies forward slashes. Ordinary selection and message copying preserve the source.
 
 ## Native customization settings
 
-Place **Settings → Advanced → T-VFX customizations** beside Experimental. Share the application-wide preferences across accounts. Monospace shortcuts and selected path actions start on. Opening paths on ordinary click starts off. Keep the editable trusted root. Media modifiers are always available on Windows. The three media switches supersede Experimental external viewing. Restore defaults clears only the current T-VFX preferences. Keep the emoji/sticker/GIF panel setting in Experimental. Appearance controls and automatic recognition belong to their respective future milestones.
+Place **Settings → Advanced → T-VFX customizations** beside Experimental. Share the application-wide preferences across accounts. Monospace shortcuts and selected path actions start on. Opening paths on ordinary click starts off. Keep the editable trusted root. Media modifiers are always available on Windows. The three media switches supersede Experimental external viewing. Restore defaults clears only the current T-VFX preferences. Keep the emoji/sticker/GIF panel setting in Experimental. Automatic recognition sits above ordinary-click opening. Windows separator display sits below it. Both switches default on and participate in Restore defaults. Appearance controls belong to a future milestone.
 
 ## Appearance
 

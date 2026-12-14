@@ -33,7 +33,7 @@ The user compiled and accepted Task 006, including the native page, persistence,
 
 ## Task 007A settings and click behavior
 
-Use the [Windows interaction matrices](CUSTOMIZATIONS.md#task-007a-windows-interactions). Retain the existing application keys for monospace, selected paths, trusted root and the explicit video choice. The old media master key is inert. Keep the upstream Experimental value compatible with existing storage and remove its Windows control and routing effect. Restore defaults clears the six current switches and the trusted root only.
+Use the [Windows interaction matrices](CUSTOMIZATIONS.md#task-007a-windows-interactions). Retain the existing application keys for monospace, selected paths, trusted root and the explicit video choice. The old media master key is inert. Keep the upstream Experimental value compatible with existing storage and remove its Windows control and routing effect. Task 007A reset the six switches and the trusted root. Task 007B adds the automatic recognition and Windows separator switches to that reset.
 
 Keep the lexical UNC root normalization, case-insensitive component boundary, traversal checks, extension allowlist and confirmation rules. An empty root removes direct dispatch exemptions. Automatic recognition in ordinary messages is reserved for 007B.
 

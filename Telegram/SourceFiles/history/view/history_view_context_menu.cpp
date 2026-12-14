@@ -1850,25 +1850,61 @@ ContextMenuRequest::ContextMenuRequest(
 }
 
 #ifdef Q_OS_WIN
-// T-VFX TT-004 Selected path actions
-void AddSelectedPathActions(
+// T-VFX TT-004 Selected and hovered path actions
+void AddStudioPathActions(
 		not_null<Ui::PopupMenu*> menu,
 		const HistoryItem *item,
-		const TextForMimeData &selection) {
-	const auto &text = selection.rich.text;
-	const auto input = text.endsWith(u'\n') ? text.chopped(1) : text;
-	const auto path = Platform::File::StudioPath(input);
-	Test::AddSelectionDebugInfo(menu, item, selection, input, &path);
-	if (path.isEmpty() || !TVfx::Enabled(TVfx::kSelectedPaths)) {
+		const ClickHandlerPtr &link,
+		const TextForMimeData &selection,
+		int selectionOffset) {
+	if (!item || item->forbidsForward() || !item->history()->peer->allowsForwarding()) {
 		return;
 	}
+	const auto handler = std::dynamic_pointer_cast<MonospaceClickHandler>(link);
+	if (!handler && selection.empty()) {
+		return;
+	}
+	const auto hovered = handler ? handler->activeStudioPath() : QString();
+	const auto &text = selection.rich.text;
+	const auto input = text.endsWith(u'\n') ? text.chopped(1) : text;
+	const auto selected = Platform::File::StudioPath(input);
+	const auto useSelection = !selected.isEmpty() && TVfx::Enabled(TVfx::kSelectedPaths);
+	const auto path = useSelection ? selected : hovered;
+	const auto original = useSelection ? input
+		: !hovered.isEmpty() ? handler->originalText() : QString();
+	if (!selection.empty() || !hovered.isEmpty()) {
+		Test::AddSelectionDebugInfo(menu, item, selection, input,
+			selection.empty() ? nullptr : &selected, link, original, selectionOffset);
+	}
+	if (path.isEmpty()) {
+		return;
+	}
+	const auto session = base::make_weak(&item->history()->session());
+	const auto id = item->fullId();
+	const auto available = [=] {
+		const auto current = session ? session->data().message(id) : nullptr;
+		return current && !current->forbidsForward()
+			&& current->history()->peer->allowsForwarding()
+			&& (useSelection ? TVfx::Enabled(TVfx::kSelectedPaths)
+				: handler->activeStudioPath() == path);
+	};
 	using Action = Platform::File::StudioPathAction;
 	menu->addAction(tr::lng_launch_other_sure(tr::now), [=] {
-		Platform::File::DispatchStudioPath(path, Action::Open);
+		if (available()) {
+			Platform::File::DispatchStudioPath(path, Action::Open);
+		}
 	}, &st::menuIconLeave);
 	menu->addAction(tr::lng_context_show_in_folder(tr::now), [=] {
-		Platform::File::DispatchStudioPath(path, Action::Reveal);
+		if (available()) {
+			Platform::File::DispatchStudioPath(path, Action::Reveal);
+		}
 	}, &st::menuIconShowInFolder);
+	menu->addAction(tr::lng_tvfx_copy_forward(tr::now), [=] {
+		if (available()) {
+			TextUtilities::SetClipboardText(TextForMimeData::Simple(
+				Platform::File::ForwardStudioPath(original)));
+		}
+	}, &st::menuIconCopy);
 }
 #endif
 
@@ -1949,16 +1985,24 @@ void FillContextMenuItems(
 #ifdef Q_OS_WIN
 		if (request.selectedItems.empty()) {
 			if (request.overSelection && !request.selectedText.empty()) {
-				AddSelectedPathActions(
-					result,
+				AddStudioPathActions(result,
 					request.quote.item ? request.quote.item : item,
-					request.selectedText);
+					link,
+					request.selectedText,
+					!request.quote.highlight.quote.empty() ? request.quote.highlight.quoteOffset : -1);
 			} else {
 				Test::AddSelectionDebugInfo(result, item, copySelection);
 			}
 		}
 #endif
 	}
+#ifdef Q_OS_WIN
+	if (!request.overSelection && request.selectedItems.empty()
+		&& item && !list->hasCopyRestriction(item)) {
+		const auto textItem = view ? view->textItem() : nullptr;
+		AddStudioPathActions(result, textItem ? textItem : item, link, {});
+	}
+#endif
 	if (request.overSelection
 		&& view
 		&& !Ui::SkipTranslate(list->getSelectedText().rich)) {
@@ -2037,7 +2081,9 @@ void FillContextMenuItems(
 		if (const auto document = media ? media->getDocument() : nullptr) {
 			AddDocumentActions(result, document, view->data(), list);
 		}
-		if (!link && (view->hasVisibleText() || mediaHasTextForCopy)) {
+		const auto automaticPath = dynamic_cast<MonospaceClickHandler*>(link.get());
+		if ((!link || (automaticPath && automaticPath->automaticPath()))
+			&& (view->hasVisibleText() || mediaHasTextForCopy)) {
 			if (!list->hasCopyRestriction(view->data())) {
 				const auto asGroup = (request.pointState != PointState::GroupPart);
 				result->addAction(tr::lng_context_copy_text(tr::now), [=] {

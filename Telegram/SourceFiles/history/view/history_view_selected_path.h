@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #pragma once
 
+#include "ui/click_handler.h"
+
 class HistoryItem;
 struct TextForMimeData;
 
@@ -16,9 +18,11 @@ class PopupMenu;
 
 namespace HistoryView {
 
-void AddSelectedPathActions(
+void AddStudioPathActions(
 	not_null<Ui::PopupMenu*> menu,
 	const HistoryItem *item,
-	const TextForMimeData &selection);
+	const ClickHandlerPtr &link,
+	const TextForMimeData &selection,
+	int selectionOffset = -1);
 
 } // namespace HistoryView

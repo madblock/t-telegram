@@ -4959,6 +4959,7 @@ bool Message::getStateText(
 			point - trect.topLeft(),
 			std::max(textRealWidth(), trect.width()),
 			request.forText()));
+		bindOriginalMonospaceText(outResult->link);
 		if (outResult->link
 			&& IsRippleLink(outResult->link)
 			&& !text().linkRangeFor(outResult->link).empty()) {
@@ -5084,7 +5085,7 @@ TextForMimeData Message::selectedText(TextSelection selection) const {
 		? skipTextSelection(selection)
 		: selection;
 	auto textResult = hasVisibleText()
-		? text().toTextForMimeData(textSelection)
+		? textForCopy().toTextForMimeData(textSelection)
 		: TextForMimeData();
 	auto mediaResult = (media && (mediaDisplayed || isHiddenByGroup()))
 		? media->selectedText(mediaSelection)

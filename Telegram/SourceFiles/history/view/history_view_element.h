@@ -819,6 +819,8 @@ protected:
 	virtual void refreshDataIdHook();
 
 	[[nodiscard]] const Ui::Text::String &text() const;
+	[[nodiscard]] const Ui::Text::String &textForCopy() const;
+	void bindOriginalMonospaceText(const ClickHandlerPtr &link) const;
 	[[nodiscard]] HistoryMessageRichPage *richpage();
 	[[nodiscard]] const HistoryMessageRichPage *richpage() const;
 	[[nodiscard]] int richPageWidthFor(int textWidth) const;
@@ -871,7 +873,8 @@ private:
 	void refreshMedia(Element *replacing);
 	void setTextWithLinks(
 		const TextWithEntities &text,
-		const std::vector<ClickHandlerPtr> &links = {});
+		const std::vector<ClickHandlerPtr> &links = {},
+		bool messageText = false);
 	void setReactions(std::unique_ptr<Reactions::InlineList> list);
 
 	struct TextWithLinks {
@@ -887,6 +890,10 @@ private:
 	mutable ClickHandlerPtr _fromLink;
 	const QDateTime _dateTime;
 
+#ifdef Q_OS_WIN
+	int _pathPresentationRevision = 0;
+	std::unique_ptr<Ui::Text::String> _originalPathText;
+#endif
 	HistoryItem *_textItem = nullptr;
 	mutable Ui::Text::String _text;
 	mutable uint32 _textWidth : 16 = 0;

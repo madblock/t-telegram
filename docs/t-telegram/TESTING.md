@@ -23,7 +23,7 @@ The user compiled and tested Task 006 and accepted the settings page, persistenc
 
 ## Task 007A grouped Debug acceptance
 
-The first manual Debug x64 build reported a missing `Platform::IsWindows()` declaration in five translation units. Each now directly includes the platform-info header. The corrected build and runtime checks are pending.
+The first manual Debug x64 build reported a missing `Platform::IsWindows()` declaration in five translation units. Each now directly includes the platform-info header. The user compiled the corrected Debug x64 application at `985966ea9a` and accepted its settings and interactions.
 
 1. Confirm the six switches, trusted root, labels and descriptions in light and dark themes. Check that the old Experimental viewer control is gone and the emoji/sticker/GIF panel option still works.
 2. Exercise the [click matrices](CUSTOMIZATIONS.md#task-007a-windows-interactions) with both path defaults. Include plain monospace, a trusted path, a sibling UNC root and an unlisted suffix. Toggle monospace and selected menus separately. Check both icons, copy restrictions and Debug selection info.
@@ -31,6 +31,15 @@ The first manual Debug x64 build reported a missing `Platform::IsWindows()` decl
 4. Check normal round playback and seeking, sticker set/effect clicks, story opening and navigation, and ordinary document handling. Try modifiers on each. Check protected messages, TTL media, live stories and stories without download rights. Verify warning prompts on an unfamiliar document type.
 5. Change modifiers and settings while a save is pending. Cancel once, interrupt a download, retry and repeat a click. Check for zero dispatch after failure/cancel and one requested action after success. Lock the app before completion.
 6. Switch accounts, restart and restore defaults. Confirm the pre-existing video preference and custom root survive the upgrade, an old disabled media master has no effect, and unrelated settings survive reset.
+
+## Task 007B manual acceptance
+
+Source implementation is ready for the next grouped Windows Debug build.
+
+1. In a message and a photo caption, try two trusted paths, mixed case and separators, internal dots and surrounding quotes or parentheses. Check whitespace termination, a sibling root, traversal, an existing hyperlink and a spoiler.
+2. On automatic and inline monospace paths, try ordinary click, Ctrl, Shift and Ctrl+Shift with both ordinary-click defaults. Check direct reveal and the existing Open confirmation for an unlisted suffix.
+3. Right-click a path with and without a selection in a chat and a replies thread. Check one Open, Show in Folder and **Copy with "/"**. Compare path copying and partial **Copy Selected Text** against the original mixed text. Try non-path code, a selected path with spaces and a protected message.
+4. Toggle each path setting, edit and clear the trusted root, switch accounts, restart and restore defaults. In Debug compare original, displayed, clipboard and dispatch values and selection overlap in **Copy debug info**.
 
 ## Milestone coverage
 
@@ -43,7 +52,7 @@ The first manual Debug x64 build reported a missing `Platform::IsWindows()` decl
 | Shared path policy | With an offline test share, render, copy and open the menu while observing for network/file probes and stalls. Exercise a trusted file of an approved type, dotted directory with trailing separator, extensionless target, unapproved extension, sibling prefix, traversal and an outside-root target. Confirm direct dispatch or confirmation under the agreed policy. Cancel a prompt and verify no dispatch. |
 | TT-005 · Media | Exercise the Task 007A matrix and each independent viewer default, including GIFV and attachments. |
 | TT-005 · Completion | Repeat open and reveal with an existing file, loaded photo without location, unloaded photo, cache-only document and fresh download. Change modifier state while waiting. The original action runs once after success. Failed or cancelled downloads/saves dispatch nothing. Check themes, stories and ordinary document resolver routes. |
-| Automatic studio paths | Exercise the file and dotted-directory examples in [requirements](REQUIREMENTS.md), mixed separators, case variants, adjacent punctuation, multiple paths and a similarly named sibling root. Verify normalized UNC targets and OS associations. Check original content, copied text and sent entities. Finalize ordinary click, styling and boundaries before acceptance. |
+| Automatic studio paths | Exercise the file and dotted-directory examples in [requirements](REQUIREMENTS.md), mixed separators, case variants, adjacent punctuation, multiple paths and a similarly named sibling root. Verify normalized UNC targets and OS associations. Check original content, copied text and sent entities. Use the Task 007B acceptance checks above. |
 | Customization page | Verify navigation from Advanced beside Experimental. Start fresh, toggle each control independently, edit the root, switch accounts and restart. Check persistence, immediate application where practical and upstream behavior on disable. The existing panel switch appears only in Experimental. |
 | Username highlighting | In groups, supergroups and forum topics, compare case variants of the active username, longer names, another account, code and ID-based mentions. Verify only complete parsed self-mentions highlight. Inspect light/dark themes, clicks, selection, editing and copying. |
 | Private chat indicator | Compare human PMs with unread messages, muted PMs, archive and other folders against bots, Saved Messages, zero unread and manual-unread-only chats. Check group/channel mention badges. Toggle the feature and confirm counts, notifications, navigation, sync and read state retain their upstream behavior. |

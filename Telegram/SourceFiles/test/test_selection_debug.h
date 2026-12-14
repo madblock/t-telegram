@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #pragma once
 
 #include "base/basic_types.h"
+#include "ui/click_handler.h"
 
 class HistoryItem;
 struct TextForMimeData;
@@ -28,7 +29,10 @@ void AddSelectionDebugInfo(
 	const HistoryItem *item,
 	const TextForMimeData &selection,
 	const QString &input = {},
-	const QString *path = nullptr);
+	const QString *path = nullptr,
+	const ClickHandlerPtr &link = {},
+	const QString &actionPath = {},
+	int selectionOffset = -1);
 void AddWidgetSelectionDebugInfo(
 	not_null<Ui::PopupMenu*> menu,
 	const Tgw::WidgetSelection &widget);
@@ -38,7 +42,10 @@ inline void AddSelectionDebugInfo(
 		const HistoryItem *,
 		const TextForMimeData &,
 		const QString & = {},
-		const QString * = nullptr) {
+		const QString * = nullptr,
+		const ClickHandlerPtr & = {},
+		const QString & = {},
+		int = -1) {
 }
 inline void AddWidgetSelectionDebugInfo(
 		not_null<Ui::PopupMenu*>,

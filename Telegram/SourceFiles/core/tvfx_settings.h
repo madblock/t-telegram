@@ -16,6 +16,8 @@ namespace TVfx {
 
 inline constexpr auto kMonospacePaths = "tvfx-monospace-paths"_cs;
 inline constexpr auto kSelectedPaths = "tvfx-selected-paths"_cs;
+inline constexpr auto kAutomaticPaths = "tvfx-automatic-paths"_cs;
+inline constexpr auto kWindowsSeparators = "tvfx-windows-separators"_cs;
 inline constexpr auto kOpenPaths = "tvfx-open-paths"_cs;
 inline constexpr auto kExternalImage = "tvfx-external-image"_cs;
 inline constexpr auto kExternalGif = "tvfx-external-gif"_cs;
@@ -37,6 +39,8 @@ inline constexpr auto kTrustedRoot = "tvfx-trusted-root"_cs;
 }
 
 #ifdef Q_OS_WIN
+inline int PathPresentationRevision = 0;
+
 [[nodiscard]] QString NormalizeTrustedRoot(QString text);
 #endif
 

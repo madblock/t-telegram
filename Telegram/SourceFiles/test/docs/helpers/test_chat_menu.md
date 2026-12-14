@@ -173,3 +173,7 @@ run's results belong to its task evidence.
 ## Related guidance
 
 [Input contracts](test_widgets.md#input-helpers); [failure diagnosis](../diagnostics.md).
+
+The Windows Debug **Copy debug info** action also reports the original path,
+displayed spelling, clipboard variants, dispatch target and active preferences.
+A flat message selection with a quote offset includes automatic-path overlap.

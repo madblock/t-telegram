@@ -40,6 +40,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/window_session_controller.h"
 
 #if defined Q_OS_WIN && defined _DEBUG
+#include "core/click_handler_types.h"
+#include "core/tvfx_settings.h"
+#include "platform/win/file_utilities_win.h"
 #include "data/data_document.h"
 #include "data/data_media_types.h"
 #include "data/data_peer.h"
@@ -3068,7 +3071,10 @@ void AddSelectionDebugInfo(
 		const HistoryItem *item,
 		const TextForMimeData &selection,
 		const QString &input,
-		const QString *path) {
+		const QString *path,
+		const ClickHandlerPtr &link,
+		const QString &actionPath,
+		int selectionOffset) {
 	const auto owner = menu->parentWidget();
 	const auto route = owner ? typeid(*owner).name() : "unknown";
 	const auto evaluated = (path != nullptr);
@@ -3099,6 +3105,56 @@ void AddSelectionDebugInfo(
 				TextUtilities::TextForMimeDataToHtml(selection) },
 			{ u"pathRecognition"_q, recognition },
 		};
+		const auto handler = dynamic_cast<MonospaceClickHandler*>(link.get());
+		const auto automatic = handler && handler->automaticPath();
+		report.insert(u"automaticPathRecognition"_q,
+			TVfx::Enabled(TVfx::kAutomaticPaths));
+		report.insert(u"windowsSeparators"_q,
+			TVfx::Enabled(TVfx::kWindowsSeparators));
+		report.insert(u"clickHandler"_q, link
+			? QString::fromUtf8(typeid(*link).name()) : QString());
+		if (link) {
+			report.insert(u"entityType"_q, int(link->getTextEntity().type));
+		}
+		auto originalPath = actionPath;
+		if (originalPath.isEmpty() && !normalized.isEmpty()) {
+			originalPath = input;
+		}
+		auto overlapping = QString();
+		if (message && selectionOffset >= 0 && !selection.empty()) {
+			const auto source = message->translatedTextWithLocalEntities();
+			const auto end = selectionOffset + selection.rich.text.size();
+			if (!message->hideLinks()) {
+				const auto spans = Platform::File::MessageStudioPaths(source);
+				for (const auto [from, length, isAutomatic] : spans) {
+					if (isAutomatic && from < end && from + length > selectionOffset) {
+						overlapping = source.text.mid(from, length);
+						break;
+					}
+				}
+			}
+			report.insert(u"selectionOverlapsAutomaticPath"_q, !overlapping.isEmpty());
+		} else if (selection.empty() || automatic) {
+			report.insert(u"selectionOverlapsAutomaticPath"_q, !selection.empty() && automatic);
+		}
+		if (!overlapping.isEmpty()) {
+			report.insert(u"overlappingAutomaticPath"_q, overlapping);
+			if (originalPath.isEmpty()) {
+				originalPath = overlapping;
+			}
+		}
+		if (!originalPath.isEmpty()) {
+			const auto clipboard = Platform::File::DisplayStudioPath(originalPath);
+			const auto onHandler = handler && handler->originalText() == originalPath;
+			report.insert(u"originalPath"_q, originalPath);
+			report.insert(u"displayedPath"_q, onHandler ? link->url()
+				: (overlapping == originalPath) ? clipboard : originalPath);
+			report.insert(u"defaultClipboardPath"_q, clipboard);
+			report.insert(u"forwardSlashClipboardPath"_q,
+				Platform::File::ForwardStudioPath(originalPath));
+			report.insert(u"normalizedDispatchTarget"_q,
+				Platform::File::StudioPath(originalPath));
+		}
 		if (evaluated) {
 			report.insert(u"parserInput"_q, input);
 			report.insert(

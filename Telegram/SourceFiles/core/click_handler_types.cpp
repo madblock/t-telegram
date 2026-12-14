@@ -885,25 +885,72 @@ MonospaceClickHandler::MonospaceClickHandler(
 	const QString &text,
 	EntityType type)
 : _text(text)
-, _entity({ type }) {
+, _entity({ type, (type == EntityType::CustomUrl)
+	? u"internal:studio-path"_q
+	: QString() }) {
 }
+
+bool MonospaceClickHandler::automaticPath() const {
+	return _entity.type == EntityType::CustomUrl;
+}
+
+QString MonospaceClickHandler::originalText() const {
+	const auto &original = property(kOriginalStudioPathProperty);
+	return original.isValid() ? original.toString() : _text;
+}
+
+#ifdef Q_OS_WIN
+QString MonospaceClickHandler::activeStudioPath() const {
+	if (!TVfx::Enabled(automaticPath()
+			? TVfx::kAutomaticPaths : TVfx::kMonospacePaths)) {
+		return {};
+	}
+	const auto path = Platform::File::StudioPath(originalText());
+	if (automaticPath()) {
+		const auto root = TVfx::NormalizeTrustedRoot(TVfx::TrustedRoot());
+		if (root.isEmpty() || !path.startsWith(root, Qt::CaseInsensitive)) {
+			return {};
+		}
+	}
+	return path;
+}
+#endif
 
 void MonospaceClickHandler::onClick(ClickContext context) const {
 	const auto button = context.button;
 	if (button != Qt::LeftButton && button != Qt::MiddleButton) {
 		return;
 	}
+	const auto my = context.other.value<ClickHandlerContext>();
+	const auto original = originalText();
+	auto clipboard = original.trimmed();
 #ifdef Q_OS_WIN
-	// T-VFX TT-003 Monospace path gestures
-	const auto modifiers = QGuiApplication::keyboardModifiers();
-	if ((button == Qt::LeftButton
-			|| (modifiers & (Qt::ShiftModifier | Qt::ControlModifier)))
-		&& TVfx::Enabled(TVfx::kMonospacePaths)
-		&& Platform::File::HandleStudioPathClick(_text, modifiers)) {
+	// T-VFX TT-003 Monospace and automatic path gestures
+	const auto path = activeStudioPath();
+	if (!path.isEmpty()) {
+		if (const auto controller = my.sessionWindow.get()) {
+			const auto restricted = [&](FullMsgId id) {
+				const auto item = id ? controller->session().data().message(id) : nullptr;
+				return id && (!item || item->forbidsForward()
+					|| !item->history()->peer->allowsForwarding());
+			};
+			if (restricted(my.itemId) || restricted(my.exactItemId)) {
+				return;
+			}
+		} else if (my.itemId || my.exactItemId) {
+			return;
+		}
+		const auto modifiers = QGuiApplication::keyboardModifiers();
+		if ((button == Qt::LeftButton
+				|| (modifiers & (Qt::ShiftModifier | Qt::ControlModifier)))
+			&& Platform::File::HandleStudioPathClick(path, modifiers)) {
+			return;
+		}
+		clipboard = Platform::File::DisplayStudioPath(original);
+	} else if (automaticPath()) {
 		return;
 	}
 #endif
-	const auto my = context.other.value<ClickHandlerContext>();
 	if (const auto controller = my.sessionWindow.get()) {
 		controller->showToast({
 			.text = { tr::lng_text_copied(tr::now) },
@@ -911,7 +958,7 @@ void MonospaceClickHandler::onClick(ClickContext context) const {
 			.iconLottieSize = st::toastLottieIconSize,
 		});
 	}
-	TextUtilities::SetClipboardText(TextForMimeData::Simple(_text.trimmed()));
+	TextUtilities::SetClipboardText(TextForMimeData::Simple(clipboard));
 }
 
 auto MonospaceClickHandler::getTextEntity() const -> TextEntity {

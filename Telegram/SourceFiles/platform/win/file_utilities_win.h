@@ -9,8 +9,16 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "platform/platform_file_utilities.h"
 
+struct TextWithEntities;
+
 namespace Platform {
 namespace File {
+
+struct StudioPathRange {
+	int offset;
+	int length;
+	bool automatic;
+};
 
 enum class StudioPathAction {
 	Open,
@@ -18,7 +26,13 @@ enum class StudioPathAction {
 };
 
 [[nodiscard]] QString StudioPath(QString text);
-[[nodiscard]] bool HandleStudioPathClick(QString text, Qt::KeyboardModifiers modifiers);
+[[nodiscard]] std::vector<StudioPathRange> MessageStudioPaths(
+	const TextWithEntities &text);
+[[nodiscard]] QString DisplayStudioPath(QString original);
+[[nodiscard]] QString ForwardStudioPath(QString original);
+[[nodiscard]] bool HandleStudioPathClick(
+	const QString &normalized,
+	Qt::KeyboardModifiers modifiers);
 void DispatchStudioPath(const QString &path, StudioPathAction action);
 
 inline QString UrlToLocal(const QUrl &url) {

@@ -2,6 +2,14 @@
 
 Task 001 · Windows x64 · 12 December 2026. This is a source inventory. Acceptance checks below are proposed, and no interactive tests were run. Paths and line numbers refer to the preserved working tree under `Telegram/SourceFiles/` unless indicated otherwise.
 
+## Task 007B Windows message paths
+
+Ordinary message text and captions rendered in the message body recognize studio paths under the configured UNC root. Whitespace ends a path even in quotes. The local text renderer preserves existing links, spoilers and code. Inline monospace and exact selections still accept spaces. Separate grouped-document captions, rich pages and fenced code blocks keep their upstream rendering.
+
+Automatic recognition and Windows separator display both default on. The gesture matrix below applies to recognized automatic and inline monospace paths. Path-specific copying follows separator display. **Copy with "/"** uses forward slashes for all three path sources. Open and Show in Folder use the existing Windows dispatcher. When a selection and a hovered path qualify, the selection supplies the single set of actions.
+
+Existing message views update on their next text layout or recreation. Clicks and menus consult the current preferences and trusted root. Telegram's message and selection clipboard formats use the original text.
+
 ## Task 007A Windows interactions
 
 Task 006 was accepted after the user's Debug build and runtime tests. The following matrices describe the new Windows source, pending grouped Debug acceptance.
@@ -138,4 +146,4 @@ The accepted historical source is `0e036887dad312a06e3f5413b17d52a5845d044e`, ta
 | TT-004 | Use **Open** and **Show in Folder** for eligible selected files and directories. Retain the copying gate and construct menus without network access. |
 | TT-005 | Enable separate media-gesture and video-default switches by default. Preserve Shift reveal across successful downloads, dispatch once and discard failed or cancelled actions. Choose the mechanism after inspecting target upstream code. |
 
-Automatic recognition of the configurable studio root in ordinary text is a future feature. The root identifies trusted paths and has no drive-mapping role. The shared safety policy, examples, deferred design choices and separate settings, appearance and deployment milestones are in [REQUIREMENTS.md](REQUIREMENTS.md).
+Task 007B adds recognition of the configurable studio root in ordinary text. The root identifies trusted paths and has no drive-mapping role. The shared safety policy, examples, deferred design choices and separate settings, appearance and deployment milestones are in [REQUIREMENTS.md](REQUIREMENTS.md).

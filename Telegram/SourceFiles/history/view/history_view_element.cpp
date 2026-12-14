@@ -17,6 +17,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/click_handler_types.h"
 #include "core/core_settings.h"
 #include "core/ui_integration.h"
+
+#ifdef Q_OS_WIN
+#include "core/tvfx_settings.h"
+#endif
 #include "data/components/ephemeral_messages.h"
 #include "data/components/sponsored_messages.h"
 #include "data/data_channel.h"
@@ -1662,6 +1666,9 @@ void Element::overrideMedia(std::unique_ptr<Media> media) {
 	Expects(!history()->owner().groups().find(data()));
 
 	_text = Ui::Text::String(st::msgMinWidth);
+#ifdef Q_OS_WIN
+	_originalPathText.reset();
+#endif
 	invalidateTextSizeCache();
 
 	_media = std::move(media);
@@ -1870,6 +1877,30 @@ void Element::skipInactiveTextAppearing() {
 
 const Ui::Text::String &Element::text() const {
 	return _text;
+}
+
+const Ui::Text::String &Element::textForCopy() const {
+#ifdef Q_OS_WIN
+	if (_originalPathText) {
+		return *_originalPathText;
+	}
+#endif
+	return _text;
+}
+
+void Element::bindOriginalMonospaceText(const ClickHandlerPtr &link) const {
+#ifdef Q_OS_WIN
+	if (_originalPathText && link && link->getTextEntity().type == EntityType::Code
+		&& !link->property(kOriginalStudioPathProperty).isValid()) {
+		const auto range = _text.linkRangeFor(link);
+		if (!range.empty()) {
+			const auto original = _originalPathText->toString(range);
+			const auto rendered = link->url();
+			link->setProperty(kOriginalStudioPathProperty,
+				QString(original).replace(u'/', u'\\') == rendered ? original : rendered);
+		}
+	}
+#endif
 }
 
 HistoryMessageRichPage *Element::richpage() {
@@ -2278,7 +2309,14 @@ void Element::validateText() {
 		return;
 	}
 	const auto &text = _textItem->_text;
-	if (!summaryShownChanged
+#ifdef Q_OS_WIN
+	const auto presentationChanged = std::exchange(
+		_pathPresentationRevision,
+		TVfx::PathPresentationRevision) != TVfx::PathPresentationRevision;
+#else
+	constexpr auto presentationChanged = false;
+#endif
+	if (!presentationChanged && !summaryShownChanged
 		&& !unavailableReasonShown()
 		&& _text.isEmpty() == text.empty()) {
 	} else if (_flags & Flag::ServiceMessage) {
@@ -2310,7 +2348,7 @@ void Element::validateText() {
 			}
 		}
 	} else {
-		setTextWithLinks(_textItem->translatedTextWithLocalEntities());
+		setTextWithLinks(_textItem->translatedTextWithLocalEntities(), {}, true);
 	}
 	ensureRichPage((_flags & Flag::ServiceMessage)
 		? nullptr
@@ -2319,7 +2357,8 @@ void Element::validateText() {
 
 void Element::setTextWithLinks(
 		const TextWithEntities &text,
-		const std::vector<ClickHandlerPtr> &links) {
+		const std::vector<ClickHandlerPtr> &links,
+		bool messageText) {
 	_flags &= ~Flag::UnavailableReasonShown;
 	const auto context = Core::TextContext({
 		.session = &history()->session(),
@@ -2337,7 +2376,12 @@ void Element::setTextWithLinks(
 		const auto item = data();
 		const auto &options = Ui::ItemTextOptions(item);
 		clearSpecialOnlyEmoji();
+#ifdef Q_OS_WIN
+		_originalPathText = SetStudioMessageText(_text, text, options, context,
+			messageText ? _textItem : nullptr);
+#else
 		_text.setMarkedText(st::messageTextStyle, text, options, context);
+#endif
 		if (!item->_text.empty() && _text.isEmpty()){
 			// If server has allowed some text that we've trim-ed entirely,
 			// just replace it with something so that UI won't look buggy.
@@ -3130,6 +3174,9 @@ void Element::itemTextUpdated() {
 	_flags &= ~Flag::SummaryShown;
 	clearSpecialOnlyEmoji();
 	_text = Ui::Text::String(st::msgMinWidth);
+#ifdef Q_OS_WIN
+	_originalPathText.reset();
+#endif
 	invalidateTextSizeCache();
 	if (_media && !data()->media()) {
 		refreshMedia(nullptr);

@@ -337,7 +337,7 @@ void UnsafeLaunch(const QString &filepath) {
 
 // T-VFX TT-003 / TT-004 Windows paths in bounded message text
 QString StudioPath(QString text) {
-	text.replace(u'\\', u'/');
+	text = ForwardStudioPath(std::move(text));
 	const auto unc = text.startsWith(u"//"_q);
 	const auto drive = text.size() >= 3
 		&& ((text[0] >= u'A' && text[0] <= u'Z')
@@ -369,15 +369,131 @@ QString StudioPath(QString text) {
 	return text;
 }
 
-bool HandleStudioPathClick(QString text, Qt::KeyboardModifiers modifiers) {
+QString ForwardStudioPath(QString original) {
+	return original.replace(u'\\', u'/');
+}
+
+QString DisplayStudioPath(QString original) {
+	if (TVfx::Enabled(TVfx::kWindowsSeparators)) {
+		original.replace(u'/', u'\\');
+	}
+	return original;
+}
+
+std::vector<StudioPathRange> MessageStudioPaths(const TextWithEntities &text) {
+	auto result = std::vector<StudioPathRange>();
+	if (!text.text.contains(u'/') && !text.text.contains(u'\\')) {
+		return result;
+	}
+	const auto automatic = TVfx::Enabled(TVfx::kAutomaticPaths);
+	const auto monospace = TVfx::Enabled(TVfx::kMonospacePaths)
+		&& TVfx::Enabled(TVfx::kWindowsSeparators);
+	if (!automatic && !monospace) {
+		return result;
+	}
+	auto occupied = ReplacedTextRanges();
+	auto code = ReplacedTextRanges();
+	for (const auto &entity : text.entities) {
+		if (!entity.validForText(text.text.size())) {
+			continue;
+		}
+		const auto from = entity.offset();
+		const auto till = from + entity.length();
+		switch (entity.type()) {
+		case EntityType::Bold:
+		case EntityType::Semibold:
+		case EntityType::Italic:
+		case EntityType::Underline:
+		case EntityType::StrikeOut:
+		case EntityType::Blockquote: break;
+		case EntityType::Code: code.add(from, till); break;
+		default: occupied.add(from, till); break;
+		}
+	}
+	occupied.prepare();
+	if (monospace) {
+		for (const auto &entity : text.entities) {
+			const auto from = entity.offset();
+			const auto size = entity.length();
+			if (entity.type() == EntityType::Code
+				&& entity.validForText(text.text.size())
+				&& !occupied.overlaps(from, from + size)
+				&& !StudioPath(text.text.mid(from, size)).isEmpty()) {
+				result.push_back({ from, size, false });
+			}
+		}
+	}
+	if (!automatic) {
+		return result;
+	}
+	code.prepare();
+	const auto root = TVfx::NormalizeTrustedRoot(TVfx::TrustedRoot());
+	if (root.isEmpty() || ranges::any_of(root, [](QChar ch) {
+		return ch.isSpace();
+	})) {
+		return result;
+	}
+	const auto folded = ForwardStudioPath(text.text);
+	const auto opening = u"([{\"'\u2018\u201c\u00ab"_q;
+	const auto closing = u")]}\"'\u2019\u201d\u00bb"_q;
+	for (auto from = 0; (from = folded.indexOf(
+			root, from, Qt::CaseInsensitive)) >= 0;) {
+		const auto before = from ? folded[from - 1] : QChar();
+		const auto wrapper = opening.indexOf(before);
+		if (from && !before.isSpace()
+			&& (wrapper < 0 || (from > 1 && !folded[from - 2].isSpace()
+				&& !opening.contains(folded[from - 2])))) {
+			++from;
+			continue;
+		}
+		auto end = from + int(root.size());
+		while (end < folded.size() && !folded[end].isSpace()) {
+			if (wrapper >= 3 && folded[end] == closing[wrapper]) {
+				break;
+			}
+			++end;
+		}
+		auto till = end;
+		auto extraClosers = std::array<int, 3>{ -1, -1, -1 };
+		const auto token = QStringView(folded).mid(from, end - from);
+		while (till > from + root.size()) {
+			const auto last = folded[till - 1];
+			if (!u".,;:!?\u2026"_q.contains(last)) {
+				const auto pair = closing.indexOf(last);
+				if (pair < 0 || pair >= 3) {
+					break;
+				}
+				auto &extra = extraClosers[pair];
+				if (extra < 0) {
+					extra = int(token.count(last) - token.count(opening[pair]));
+				}
+				if (extra <= 0) {
+					break;
+				}
+				--extra;
+			}
+			--till;
+		}
+		const auto tail = QStringView(folded).mid(from, till - from);
+		const auto strippedComponent = till < end && folded[till] == u'.'
+			&& tail.endsWith(u'/');
+		if (!occupied.overlaps(from, till) && !code.overlaps(from, till)
+			&& !strippedComponent
+			&& !StudioPath(tail.toString()).isEmpty()) {
+			result.push_back({ from, till - from, true });
+		}
+		from = end;
+	}
+	return result;
+}
+
+bool HandleStudioPathClick(
+		const QString &path,
+		Qt::KeyboardModifiers modifiers) {
 	const auto reveal = bool(modifiers & Qt::ShiftModifier);
 	const auto open = TVfx::Enabled(TVfx::kOpenPaths)
 		!= bool(modifiers & Qt::ControlModifier);
 	if (!reveal && !open) {
-		return false;
-	}
-	const auto path = StudioPath(std::move(text));
-	if (path.isEmpty()) {
 		return false;
 	}
 	DispatchStudioPath(path, reveal

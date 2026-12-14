@@ -22,6 +22,7 @@ constexpr auto kPhoneNumberLinkProperty = 0x07;
 constexpr auto kTodoListItemIdProperty = 0x08;
 constexpr auto kPollOptionProperty = 0x09;
 constexpr auto kFastShareProperty = 0x0a;
+constexpr auto kOriginalStudioPathProperty = 0x0b;
 
 namespace Ui {
 class Show;
@@ -252,6 +253,12 @@ private:
 class MonospaceClickHandler : public TextClickHandler {
 public:
 	MonospaceClickHandler(const QString &text, EntityType type);
+
+	[[nodiscard]] bool automaticPath() const;
+	[[nodiscard]] QString originalText() const;
+#ifdef Q_OS_WIN
+	[[nodiscard]] QString activeStudioPath() const;
+#endif
 
 	void onClick(ClickContext context) const override;
 

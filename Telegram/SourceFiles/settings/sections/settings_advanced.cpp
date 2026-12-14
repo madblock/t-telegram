@@ -1340,6 +1340,7 @@ void EditTrustedRootBox(not_null<Ui::GenericBox*> box) {
 		Core::App().settings().writePref<QByteArray>(
 			TVfx::kTrustedRoot,
 			root.toUtf8());
+		++TVfx::PathPresentationRevision;
 		box->closeBox();
 	};
 	field->submits() | rpl::on_next(save, field->lifetime());
@@ -1371,6 +1372,10 @@ TVfxCustomizations::TVfxCustomizations(
 		}) | rpl::distinct_until_changed(), true);
 		button->addClickHandler([=] {
 			Core::App().settings().writePref<bool>(key, !Enabled(key));
+			if (key == kAutomaticPaths || key == kWindowsSeparators
+					|| key == kMonospacePaths) {
+				++PathPresentationRevision;
+			}
 		});
 		Ui::AddDividerText(content, std::move(description));
 	};
@@ -1387,9 +1392,17 @@ TVfxCustomizations::TVfxCustomizations(
 		tr::lng_tvfx_selected(),
 		tr::lng_tvfx_selected_about());
 	addToggle(
+		kAutomaticPaths,
+		tr::lng_tvfx_automatic(),
+		tr::lng_tvfx_automatic_about());
+	addToggle(
 		kOpenPaths,
 		tr::lng_tvfx_open_paths(),
 		tr::lng_tvfx_open_paths_about());
+	addToggle(
+		kWindowsSeparators,
+		tr::lng_tvfx_windows_separators(),
+		tr::lng_tvfx_windows_separators_about());
 	AddButtonWithLabel(
 		content,
 		tr::lng_tvfx_root(),
@@ -1428,9 +1441,10 @@ TVfxCustomizations::TVfxCustomizations(
 			.confirmed = [] {
 				for (const auto key : { kMonospacePaths, kSelectedPaths,
 						kOpenPaths, kExternalImage, kExternalVideo, kExternalGif,
-						kTrustedRoot }) {
+						kAutomaticPaths, kWindowsSeparators, kTrustedRoot }) {
 					Core::App().settings().clearPref(key);
 				}
+				++PathPresentationRevision;
 			},
 			.confirmText = tr::lng_tvfx_restore(),
 		}));

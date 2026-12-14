@@ -3492,10 +3492,11 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					&st::menuIconCopy);
 #ifdef Q_OS_WIN
 				if (isUponSelected == 1) {
-					HistoryView::AddSelectedPathActions(
-						_menu.get(),
-						_selectedTextItem,
-						selectedText);
+					const auto quote = selectedQuote(_selectedTextItem);
+					HistoryView::AddStudioPathActions(_menu.get(),
+						quote.item ? quote.item : _selectedTextItem,
+						link, selectedText,
+						!quote.highlight.quote.empty() ? quote.highlight.quoteOffset : -1);
 				}
 #endif
 			}
@@ -3635,6 +3636,15 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 		const auto canReport = item && item->suggestReport();
 		const auto canBlockSender = item && item->history()->peer->isRepliesChat();
 		const auto view = viewByItem(item);
+#ifdef Q_OS_WIN
+		if ((isUponSelected == 0 || isUponSelected == -1)
+			&& item && !hasCopyRestriction(item)
+			&& !hasCopyRestriction(albumPartItem)) {
+			const auto textItem = view ? view->textItem() : nullptr;
+			HistoryView::AddStudioPathActions(
+				_menu.get(), textItem ? textItem : item, link, {});
+		}
+#endif
 		const auto actionText = link
 			? link->copyToClipboardContextItemText()
 			: QString();
@@ -3667,10 +3677,11 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					&st::menuIconCopy);
 #ifdef Q_OS_WIN
 				if (isUponSelected == 1) {
-					HistoryView::AddSelectedPathActions(
-						_menu.get(),
-						_selectedTextItem,
-						selectedText);
+					const auto quote = selectedQuote(_selectedTextItem);
+					HistoryView::AddStudioPathActions(_menu.get(),
+						quote.item ? quote.item : _selectedTextItem,
+						link, selectedText,
+						!quote.highlight.quote.empty() ? quote.highlight.quoteOffset : -1);
 				}
 #endif
 			}

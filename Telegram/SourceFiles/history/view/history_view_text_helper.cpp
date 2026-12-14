@@ -18,7 +18,60 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session.h"
 #include "window/window_session_controller.h"
 
+#ifdef Q_OS_WIN
+#include "data/data_peer.h"
+#include "history/history_item.h"
+#include "platform/win/file_utilities_win.h"
+#include "styles/style_chat.h"
+#endif
+
 namespace HistoryView {
+
+#ifdef Q_OS_WIN
+std::unique_ptr<Ui::Text::String> SetStudioMessageText(
+		Ui::Text::String &target,
+		const TextWithEntities &source,
+		const TextParseOptions &options,
+		const Ui::Text::MarkedContext &context,
+		HistoryItem *item) {
+	auto shown = source;
+	auto links = std::vector<ClickHandlerPtr>();
+	if (item && !item->hideLinks() && !item->forbidsForward()
+		&& item->history()->peer->allowsForwarding()) {
+		const auto spans = Platform::File::MessageStudioPaths(source);
+		for (const auto [offset, length, automatic] : spans) {
+			const auto original = source.text.mid(offset, length);
+			const auto displayed = Platform::File::DisplayStudioPath(original);
+			if (displayed != original) {
+				shown.text.replace(offset, length, displayed);
+			}
+			if (!automatic) {
+				continue;
+			}
+			const auto handler = std::make_shared<MonospaceClickHandler>(
+				displayed, EntityType::CustomUrl);
+			handler->setProperty(kOriginalStudioPathProperty, original);
+			links.push_back(handler);
+			shown.entities.push_back({ EntityType::CustomUrl, offset, length,
+				u"internal:index"_q + QChar(ushort(links.size())) });
+		}
+		if (!links.empty() && !source.entities.empty()) {
+			std::stable_sort(shown.entities.begin(), shown.entities.end(),
+				[](const EntityInText &a, const EntityInText &b) {
+					return a.offset() < b.offset();
+				});
+		}
+	}
+	target.setMarkedText(st::messageTextStyle, shown, options, context);
+	for (auto i = 0; i != int(links.size()); ++i) {
+		target.setLink(i + 1, links[i]);
+	}
+	return (shown.text != source.text)
+		? std::make_unique<Ui::Text::String>(
+			st::messageTextStyle, source, options, target.minResizeWidth(), context)
+		: nullptr;
+}
+#endif
 
 void InitElementTextPart(not_null<Element*> view, Ui::Text::String &text) {
 	if (view->context() == Context::MediaEditor) {

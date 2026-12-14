@@ -1,5 +1,9 @@
 # Changelog
 
+## Task 007B · Studio paths in messages
+
+- Added trusted-root links, Windows separator display and path-specific copying to the Windows chat view. Automatic, monospace and selected paths share one context menu. [Manual checks](TESTING.md#task-007b-manual-acceptance)
+
 ## Task 007A · Unified path and media clicks
 
 - Added the ordinary-click path choice and independent image, video and GIF/GIFV defaults. Windows media modifiers also support eligible round messages, animated stickers, stories and other files. [Interaction matrix](CUSTOMIZATIONS.md#task-007a-windows-interactions)
