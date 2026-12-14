@@ -46,10 +46,13 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_document.h"
 #include "data/data_media_types.h"
 #include "data/data_peer.h"
+#include "data/data_user.h"
+#include "history/view/history_view_text_helper.h"
 #include "test/test_selection_debug.h"
 #include "tgw/tgw_selection.h"
 #include "ui/text/text_html_tags.h"
 
+#include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QRegularExpression>
@@ -3066,6 +3069,65 @@ void AppendChatListMenuSelfTest(not_null<Runner*> runner) {
 }
 
 #if defined Q_OS_WIN && defined _DEBUG
+namespace {
+
+QJsonObject MentionSelectionInfo(
+		const HistoryItem *item,
+		const TextForMimeData &selection,
+		int offset,
+		const Element *view) {
+	auto report = QJsonObject{
+		{ u"usernameHighlightEnabled"_q, TVfx::Enabled(TVfx::kHighlightMentions) },
+	};
+	if (!item) {
+		return report;
+	}
+	report.insert(u"mentionHighlightChat"_q,
+		HistoryView::IsMentionHighlightChat(item));
+	const auto username = item->history()->session().user()->username();
+	const auto text = (offset >= 0)
+		? item->translatedTextWithLocalEntities()
+		: TextWithEntities();
+	const auto anchored = offset >= 0 && !selection.empty()
+		&& offset <= text.text.size()
+		&& QStringView(text.text).mid(offset, selection.rich.text.size())
+			== selection.rich.text;
+	const auto &source = anchored ? text : selection.rich;
+	const auto start = anchored ? offset : 0;
+	const auto end = start + selection.rich.text.size();
+	const auto rendered = anchored && view && view->textItem() == item
+		&& view->hasVisibleText() && !item->translatedRichPage();
+	auto mentions = QJsonArray();
+	for (const auto &entity : source.entities) {
+		const auto literal = entity.type() == EntityType::Mention;
+		if ((!literal && entity.type() != EntityType::MentionName)
+			|| !entity.validForText(source.text.size())
+			|| entity.offset() >= end
+			|| entity.offset() + entity.length() <= start) {
+			continue;
+		}
+		auto entry = QJsonObject{
+			{ u"entityType"_q, literal ? u"Mention"_q : u"MentionName"_q },
+			{ u"matchesCurrentUsername"_q, HistoryView::MatchesUsernameMention(
+				entity, source.text, username) },
+		};
+		if (rendered) {
+			entry.insert(u"highlightApplied"_q, literal && ranges::contains(
+				view->usernameMentionColors(),
+				entity.offset(),
+				&EntityInText::offset));
+		}
+		mentions.append(entry);
+	}
+	if (anchored || !mentions.empty() || selection.empty()) {
+		report.insert(u"selectionOverlapsMention"_q, !mentions.empty());
+		report.insert(u"selectedMentions"_q, mentions);
+	}
+	return report;
+}
+
+} // namespace
+
 void AddSelectionDebugInfo(
 		not_null<Ui::PopupMenu*> menu,
 		const HistoryItem *item,
@@ -3074,7 +3136,8 @@ void AddSelectionDebugInfo(
 		const QString *path,
 		const ClickHandlerPtr &link,
 		const QString &actionPath,
-		int selectionOffset) {
+		int selectionOffset,
+		const Element *view) {
 	const auto owner = menu->parentWidget();
 	const auto route = owner ? typeid(*owner).name() : "unknown";
 	const auto evaluated = (path != nullptr);
@@ -3083,6 +3146,8 @@ void AddSelectionDebugInfo(
 	const auto session = item
 		? base::make_weak(&item->history()->session())
 		: base::weak_ptr<Main::Session>();
+	const auto mentionInfo = MentionSelectionInfo(
+		item, selection, selectionOffset, view);
 	menu->addAction(u"Copy debug info"_q, [=] {
 		const auto message = session ? session->data().message(id) : nullptr;
 		if (id && (!message
@@ -3096,6 +3161,7 @@ void AddSelectionDebugInfo(
 			? u"not evaluated"_q
 			: normalized.isEmpty() ? u"rejected"_q : u"recognized"_q;
 		auto report = QJsonObject{
+			{ u"usernameMentions"_q, mentionInfo },
 			{ u"menuOwner"_q, QString::fromUtf8(route) },
 			{ u"selection"_q, selection.rich.text },
 			{ u"clipboardText"_q, selection.expanded },

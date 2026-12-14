@@ -57,7 +57,7 @@ should call.
 | [test_panel](test_panel.md) | API | Separate-panel discovery, show-cache readiness and typed fixture sizing |
 | [test_menu](test_menu.md) | API | Same-turn menu readings and their later-turn retake, text commands, keyboard activation by accessible row name in a popup or a dropdown menu, and captures that wait for the show animation's final frame; the capture self-test decides its opening-turn grab row and its final-frame row on the menu's own show state |
 | [test_popup_hold](test_popup_hold.md) | API | Opt-in hold that keeps widget popups open when a Windows application deactivates, counts what it stopped, and releases on finish |
-| [test_chat_menu](test_chat_menu.md) | API | Attribute chat-list context menus to the exact message |
+| [test_chat_menu](test_chat_menu.md) | API | Attribute chat-list context menus to a message and inspect Windows Debug selection details |
 | [test_chat_show](test_chat_show.md) | API | Show a chat-list message wholly in view, painted, ready and hovered before input |
 | [test_chat_show_self_test](test_chat_show_self_test.md) | Self-test | Self-test for chat-list show acceptance, re-correction and named refusals |
 | [test_chat_show_place](test_chat_show_place.md) | API | Place several chat-list messages wholly in or out of view together, gated by geometry and a fresh visibility reading, and prove they stayed for a window |

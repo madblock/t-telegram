@@ -177,3 +177,8 @@ run's results belong to its task evidence.
 The Windows Debug **Copy debug info** action also reports the original path,
 displayed spelling, clipboard variants, dispatch target and active preferences.
 A flat message selection with a quote offset includes automatic-path overlap.
+The `usernameMentions` object records the application switch and chat eligibility.
+Each overlapping entity reports its type and case-insensitive username match.
+For a selection mapped to a flat chat message or caption, `highlightApplied` reads
+the decoration from that view. With no source offset, complete clipboard entities
+can identify a mention. A partial selection can leave overlap unknown.

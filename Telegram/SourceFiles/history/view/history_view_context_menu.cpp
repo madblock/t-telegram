@@ -1931,7 +1931,8 @@ bool AddStudioPathActions(
 		const HistoryItem *item,
 		const ClickHandlerPtr &link,
 		const TextForMimeData &selection,
-		int selectionOffset) {
+		int selectionOffset,
+		const Element *view) {
 	if (!item || item->forbidsForward() || !item->history()->peer->allowsForwarding()) {
 		return false;
 	}
@@ -1949,7 +1950,7 @@ bool AddStudioPathActions(
 		: !hovered.isEmpty() ? handler->originalText() : QString();
 	if (!selection.empty() || !hovered.isEmpty()) {
 		Test::AddSelectionDebugInfo(menu, item, selection, input,
-			selection.empty() ? nullptr : &selected, link, original, selectionOffset);
+			selection.empty() ? nullptr : &selected, link, original, selectionOffset, view);
 	}
 	if (path.isEmpty()) {
 		return false;
@@ -2090,7 +2091,8 @@ void FillContextMenuItems(
 					request.quote.item ? request.quote.item : item,
 					link,
 					request.selectedText,
-					!request.quote.highlight.quote.empty() ? request.quote.highlight.quoteOffset : -1);
+					!request.quote.highlight.quote.empty() ? request.quote.highlight.quoteOffset : -1,
+					view);
 			} else {
 				Test::AddSelectionDebugInfo(result, item, copySelection);
 			}

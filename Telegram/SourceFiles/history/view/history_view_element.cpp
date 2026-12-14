@@ -20,6 +20,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #ifdef Q_OS_WIN
 #include "core/tvfx_settings.h"
+#include "data/data_changes.h"
 #endif
 #include "data/components/ephemeral_messages.h"
 #include "data/components/sponsored_messages.h"
@@ -488,6 +489,20 @@ int KeyboardStyle::minButtonWidth(
 }
 
 } // namespace
+
+#ifdef Q_OS_WIN
+struct Element::MentionHighlights {
+	EntitiesInText colors;
+	bool changed = false;
+	bool spoilerRevealed = false;
+	rpl::lifetime lifetime;
+};
+
+const EntitiesInText &Element::usernameMentionColors() const {
+	static const auto empty = EntitiesInText();
+	return _mentionHighlights ? _mentionHighlights->colors : empty;
+}
+#endif
 
 std::pair<int64, int64> ApplyModificationsFrom(
 		int64 from,
@@ -1398,6 +1413,11 @@ void Element::checkSpecialOnlyEmoji() {
 }
 
 void Element::hideSpoilers() {
+#ifdef Q_OS_WIN
+	if (_mentionHighlights) {
+		_mentionHighlights->spoilerRevealed = false;
+	}
+#endif
 	if (_text.hasSpoilers()) {
 		_text.setSpoilerRevealed(false, anim::type::instant);
 	}
@@ -1667,6 +1687,7 @@ void Element::overrideMedia(std::unique_ptr<Media> media) {
 
 	_text = Ui::Text::String(st::msgMinWidth);
 #ifdef Q_OS_WIN
+	_mentionHighlights.reset();
 	_originalPathText.reset();
 #endif
 	invalidateTextSizeCache();
@@ -2310,9 +2331,11 @@ void Element::validateText() {
 	}
 	const auto &text = _textItem->_text;
 #ifdef Q_OS_WIN
-	const auto presentationChanged = std::exchange(
+	const auto pathChanged = std::exchange(
 		_pathPresentationRevision,
 		TVfx::PathPresentationRevision) != TVfx::PathPresentationRevision;
+	const auto presentationChanged = pathChanged
+		|| (_mentionHighlights && _mentionHighlights->changed);
 #else
 	constexpr auto presentationChanged = false;
 #endif
@@ -2364,6 +2387,13 @@ void Element::setTextWithLinks(
 		.session = &history()->session(),
 		.repaint = [=] { customEmojiRepaint(); },
 	});
+	auto spoilerRevealed = Fn<void()>();
+#ifdef Q_OS_WIN
+	const auto keepRevealed = _mentionHighlights
+		&& _mentionHighlights->changed
+		&& _mentionHighlights->spoilerRevealed;
+	_mentionHighlights.reset();
+#endif
 	if (_flags & Flag::ServiceMessage) {
 		const auto &options = Ui::ItemTextServiceOptions();
 		_text.setMarkedText(st::serviceTextStyle, text, options, context);
@@ -2377,8 +2407,43 @@ void Element::setTextWithLinks(
 		const auto &options = Ui::ItemTextOptions(item);
 		clearSpecialOnlyEmoji();
 #ifdef Q_OS_WIN
-		_originalPathText = SetStudioMessageText(_text, text, options, context,
-			messageText ? _textItem : nullptr);
+		if (messageText && _textItem && IsMentionHighlightChat(_textItem)
+			&& ranges::contains(
+				text.entities, EntityType::Mention, &EntityInText::type)) {
+			const auto self = history()->session().user();
+			const auto colors = [=] {
+				const auto username = self->username();
+				return (!username.isEmpty() && TVfx::Enabled(TVfx::kHighlightMentions))
+					? UsernameMentionColors(text, username)
+					: EntitiesInText();
+			};
+			_mentionHighlights = std::make_unique<MentionHighlights>();
+			_mentionHighlights->colors = colors();
+			rpl::merge(
+				TVfx::MentionHighlightChanges.events(),
+				history()->session().changes().peerUpdates(
+					self, Data::PeerUpdate::Flag::Username) | rpl::to_empty
+			) | rpl::on_next([=] {
+				if (_mentionHighlights->colors != colors()) {
+					_mentionHighlights->changed = true;
+					repaint();
+					history()->owner().requestViewResize(this);
+				}
+			}, _mentionHighlights->lifetime);
+		}
+		_originalPathText = SetWindowsMessageText(_text, text, options, context,
+			messageText ? _textItem : nullptr, usernameMentionColors());
+		if (_mentionHighlights && _text.hasSpoilers()) {
+			_mentionHighlights->spoilerRevealed = keepRevealed;
+			if (keepRevealed) {
+				_text.setSpoilerRevealed(true, anim::type::instant);
+			}
+			spoilerRevealed = [=] {
+				if (_mentionHighlights) {
+					_mentionHighlights->spoilerRevealed = true;
+				}
+			};
+		}
 #else
 		_text.setMarkedText(st::messageTextStyle, text, options, context);
 #endif
@@ -2395,7 +2460,7 @@ void Element::setTextWithLinks(
 			refreshMedia(nullptr);
 		}
 	}
-	InitElementTextPart(this, _text);
+	InitElementTextPart(this, _text, std::move(spoilerRevealed));
 	if (const auto next = _text.nextFormattedDateUpdate()) {
 		history()->session().data().registerFormattedDateUpdate(next, this);
 	}
@@ -3175,6 +3240,7 @@ void Element::itemTextUpdated() {
 	clearSpecialOnlyEmoji();
 	_text = Ui::Text::String(st::msgMinWidth);
 #ifdef Q_OS_WIN
+	_mentionHighlights.reset();
 	_originalPathText.reset();
 #endif
 	invalidateTextSizeCache();

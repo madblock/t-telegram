@@ -18,11 +18,14 @@ class PopupMenu;
 
 namespace HistoryView {
 
+class Element;
+
 bool AddStudioPathActions(
 	not_null<Ui::PopupMenu*> menu,
 	const HistoryItem *item,
 	const ClickHandlerPtr &link,
 	const TextForMimeData &selection,
-	int selectionOffset = -1);
+	int selectionOffset = -1,
+	const Element *view = nullptr);
 
 } // namespace HistoryView

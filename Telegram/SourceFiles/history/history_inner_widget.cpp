@@ -3504,7 +3504,8 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					HistoryView::AddStudioPathActions(_menu.get(),
 						quote.item ? quote.item : _selectedTextItem,
 						link, selectedText,
-						!quote.highlight.quote.empty() ? quote.highlight.quoteOffset : -1);
+						!quote.highlight.quote.empty() ? quote.highlight.quoteOffset : -1,
+						viewByItem(_selectedTextItem));
 				}
 #endif
 			}
@@ -3692,7 +3693,8 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					HistoryView::AddStudioPathActions(_menu.get(),
 						quote.item ? quote.item : _selectedTextItem,
 						link, selectedText,
-						!quote.highlight.quote.empty() ? quote.highlight.quoteOffset : -1);
+						!quote.highlight.quote.empty() ? quote.highlight.quoteOffset : -1,
+						viewByItem(_selectedTextItem));
 				}
 #endif
 			}

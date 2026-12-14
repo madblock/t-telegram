@@ -9750,6 +9750,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_tvfx_external_video_about" = "Use the system video player instead of Telegram's player.";
 "lng_tvfx_external_gif" = "Open GIFs externally by default";
 "lng_tvfx_external_gif_about" = "Use an external application instead of Telegram's animation viewer.";
+"lng_tvfx_chat_highlights" = "Chat highlights";
+"lng_tvfx_highlight_mentions" = "Highlight mentions of my username";
+"lng_tvfx_highlight_mentions_about" = "Make mentions of your current username stand out in group conversations.";
 "lng_tvfx_media_unavailable" = "This media cannot be saved or opened externally.";
 "lng_tvfx_viewer_unavailable" = "Telegram cannot display this file.";
 "lng_tvfx_restore" = "Restore defaults";

@@ -2,6 +2,12 @@
 
 Task 001 · Windows x64 · 12 December 2026. This is a source inventory. Acceptance checks below are proposed, and no interactive tests were run. Paths and line numbers refer to the preserved working tree under `Telegram/SourceFiles/` unless indicated otherwise.
 
+## TT-006 · Username mentions
+
+Windows chat bubbles add a display-only color span to complete literal mentions of the account's primary username in groups, supergroups and forum topics. The foreground blends the chat's attention color with its text color. A light tint of the same attention color covers the bubble behind the mention. Spoiler spans use foreground only so the background cannot give away a concealed mention. Native text selection uses the chat's selection colors.
+
+The switch under **T-VFX customizations → Chat highlights** defaults on and participates in **Restore defaults**. Flat chat captions use the message renderer. Rich pages and the separate media viewer have their own renderers.
+
 ## Task 007C Windows context menus
 
 Media bodies show the shortcuts in the click matrix below. Image, video and GIF/GIFV menus put the preferred viewer first. Other files retain their ordinary action and offer explicit external opening and location. Shared stories use story download rights. Captions, transfer controls and already-open viewers omit media shortcuts. A clickable path takes priority over its attachment at the pointer.

@@ -1372,6 +1372,9 @@ TVfxCustomizations::TVfxCustomizations(
 		}) | rpl::distinct_until_changed(), true);
 		button->addClickHandler([=] {
 			Core::App().settings().writePref<bool>(key, !Enabled(key));
+			if (key == kHighlightMentions) {
+				MentionHighlightChanges.fire({});
+			}
 			if (key == kAutomaticPaths || key == kWindowsSeparators
 					|| key == kMonospacePaths) {
 				++PathPresentationRevision;
@@ -1431,6 +1434,15 @@ TVfxCustomizations::TVfxCustomizations(
 
 	Ui::AddSkip(content);
 	Ui::AddDivider(content);
+	Ui::AddSkip(content);
+	Ui::AddSubsectionTitle(content, tr::lng_tvfx_chat_highlights());
+	addToggle(
+		kHighlightMentions,
+		tr::lng_tvfx_highlight_mentions(),
+		tr::lng_tvfx_highlight_mentions_about());
+
+	Ui::AddSkip(content);
+	Ui::AddDivider(content);
 	AddButtonWithIcon(
 		content,
 		tr::lng_tvfx_restore(),
@@ -1439,12 +1451,17 @@ TVfxCustomizations::TVfxCustomizations(
 		controller->show(Ui::MakeConfirmBox({
 			.text = tr::lng_tvfx_restore_confirm(),
 			.confirmed = [] {
+				const auto highlightsWereOff = !Enabled(kHighlightMentions);
 				for (const auto key : { kMonospacePaths, kSelectedPaths,
 						kOpenPaths, kExternalImage, kExternalVideo, kExternalGif,
-						kAutomaticPaths, kWindowsSeparators, kTrustedRoot }) {
+						kAutomaticPaths, kWindowsSeparators, kTrustedRoot,
+						kHighlightMentions }) {
 					Core::App().settings().clearPref(key);
 				}
 				++PathPresentationRevision;
+				if (highlightsWereOff) {
+					MentionHighlightChanges.fire({});
+				}
 			},
 			.confirmText = tr::lng_tvfx_restore(),
 		}));

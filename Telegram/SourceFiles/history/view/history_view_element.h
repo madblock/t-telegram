@@ -711,6 +711,9 @@ public:
 
 	virtual void itemDataChanged();
 	void itemTextUpdated();
+#ifdef Q_OS_WIN
+	[[nodiscard]] const EntitiesInText &usernameMentionColors() const;
+#endif
 	void blockquoteExpandChanged();
 
 	virtual void unloadHeavyPart();
@@ -891,6 +894,8 @@ private:
 	const QDateTime _dateTime;
 
 #ifdef Q_OS_WIN
+	struct MentionHighlights;
+	std::unique_ptr<MentionHighlights> _mentionHighlights;
 	int _pathPresentationRevision = 0;
 	std::unique_ptr<Ui::Text::String> _originalPathText;
 #endif

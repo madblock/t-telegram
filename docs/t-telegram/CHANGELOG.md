@@ -1,7 +1,12 @@
 # Changelog
 
+## Task 008 · Username mentions in group chats
+
+- Added the default-on **Highlight mentions of my username** switch under **T-VFX customizations → Chat highlights**. Ordinary group messages and chat captions use the conversation account's primary username and chat palette. [Manual checks](TESTING.md#task-008-manual-acceptance)
+
 ## Task 007C · Context-menu actions and mouse shortcuts
 
+- The user compiled and tested `ee45305867` and accepted Task 007C.
 - Windows media and path menus show explicit actions and the mouse shortcuts available at the pointer. The preferred action appears first.
 
 ## Task 007B · Studio paths in messages

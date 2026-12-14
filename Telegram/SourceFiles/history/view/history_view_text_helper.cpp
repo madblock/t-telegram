@@ -28,12 +28,68 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 namespace HistoryView {
 
 #ifdef Q_OS_WIN
-std::unique_ptr<Ui::Text::String> SetStudioMessageText(
+// T-VFX TT-006 Highlight literal mentions of the conversation account.
+bool IsMentionHighlightChat(not_null<const HistoryItem*> item) {
+	const auto peer = item->history()->peer;
+	return peer->isChat() || peer->isMegagroup();
+}
+
+bool MatchesUsernameMention(
+		const EntityInText &entity,
+		QStringView text,
+		QStringView username) {
+	return entity.type() == EntityType::Mention
+		&& !username.isEmpty()
+		&& entity.length() == username.size() + 1
+		&& entity.validForText(text.size())
+		&& text[entity.offset()] == u'@'
+		&& text.mid(entity.offset() + 1, username.size()).compare(
+			username, Qt::CaseInsensitive) == 0;
+}
+
+EntitiesInText UsernameMentionColors(
+		const TextWithEntities &source,
+		QStringView username) {
+	auto result = EntitiesInText();
+	auto spoilers = ReplacedTextRanges();
+	auto excluded = ReplacedTextRanges();
+	for (const auto &entity : source.entities) {
+		if (!entity.validForText(source.text.size())) {
+			continue;
+		}
+		const auto end = entity.offset() + entity.length();
+		if (entity.type() == EntityType::Spoiler) {
+			spoilers.add(entity.offset(), end);
+		} else if (entity.type() == EntityType::Code
+			|| entity.type() == EntityType::Pre
+			|| EntityReplacesText(entity)) {
+			excluded.add(entity.offset(), end);
+		}
+	}
+	spoilers.prepare();
+	excluded.prepare();
+	for (const auto &entity : source.entities) {
+		if (!MatchesUsernameMention(entity, source.text, username)) {
+			continue;
+		}
+		const auto from = entity.offset();
+		const auto till = from + entity.length();
+		if (!excluded.overlaps(from, till)) {
+			result.push_back({ EntityType::Colorized, from, entity.length(),
+				QString(spoilers.overlaps(from, till) ? 1 : 2,
+					QChar(kUsernameMentionColor)) });
+		}
+	}
+	return result;
+}
+
+std::unique_ptr<Ui::Text::String> SetWindowsMessageText(
 		Ui::Text::String &target,
 		const TextWithEntities &source,
 		const TextParseOptions &options,
 		const Ui::Text::MarkedContext &context,
-		HistoryItem *item) {
+		HistoryItem *item,
+		const EntitiesInText &mentionColors) {
 	auto shown = source;
 	auto links = std::vector<ClickHandlerPtr>();
 	if (item && !item->hideLinks() && !item->forbidsForward()
@@ -55,12 +111,13 @@ std::unique_ptr<Ui::Text::String> SetStudioMessageText(
 			shown.entities.push_back({ EntityType::CustomUrl, offset, length,
 				u"internal:index"_q + QChar(ushort(links.size())) });
 		}
-		if (!links.empty() && !source.entities.empty()) {
-			std::stable_sort(shown.entities.begin(), shown.entities.end(),
-				[](const EntityInText &a, const EntityInText &b) {
-					return a.offset() < b.offset();
-				});
-		}
+	}
+	shown.entities += mentionColors;
+	if (!source.entities.empty() && (!links.empty() || !mentionColors.empty())) {
+		std::stable_sort(shown.entities.begin(), shown.entities.end(),
+			[](const EntityInText &a, const EntityInText &b) {
+				return a.offset() < b.offset();
+			});
 	}
 	target.setMarkedText(st::messageTextStyle, shown, options, context);
 	for (auto i = 0; i != int(links.size()); ++i) {
@@ -73,17 +130,24 @@ std::unique_ptr<Ui::Text::String> SetStudioMessageText(
 }
 #endif
 
-void InitElementTextPart(not_null<Element*> view, Ui::Text::String &text) {
+void InitElementTextPart(
+		not_null<Element*> view,
+		Ui::Text::String &text,
+		Fn<void()> spoilerRevealed) {
 	if (view->context() == Context::MediaEditor) {
 		text.setSpoilerRevealed(true, anim::type::instant);
 	}
 	if (text.hasSpoilers()) {
-		text.setSpoilerLinkFilter([weak = base::make_weak(view)](
+		text.setSpoilerLinkFilter([weak = base::make_weak(view),
+				spoilerRevealed = std::move(spoilerRevealed)](
 				const ClickContext &context) {
 			const auto button = context.button;
 			const auto view = weak.get();
 			if (button != Qt::LeftButton || !view) {
 				return false;
+			}
+			if (spoilerRevealed) {
+				spoilerRevealed();
 			}
 			view->history()->owner().registerShownSpoiler(view);
 			return true;

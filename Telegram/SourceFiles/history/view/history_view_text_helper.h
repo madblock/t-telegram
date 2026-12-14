@@ -13,15 +13,30 @@ namespace HistoryView {
 
 class Element;
 
-void InitElementTextPart(not_null<Element*> view, Ui::Text::String &text);
+void InitElementTextPart(
+	not_null<Element*> view,
+	Ui::Text::String &text,
+	Fn<void()> spoilerRevealed = nullptr);
 
 #ifdef Q_OS_WIN
-[[nodiscard]] std::unique_ptr<Ui::Text::String> SetStudioMessageText(
+inline constexpr auto kUsernameMentionColor = 9;
+
+[[nodiscard]] bool IsMentionHighlightChat(not_null<const HistoryItem*> item);
+[[nodiscard]] bool MatchesUsernameMention(
+	const EntityInText &entity,
+	QStringView text,
+	QStringView username);
+[[nodiscard]] EntitiesInText UsernameMentionColors(
+	const TextWithEntities &source,
+	QStringView username);
+
+[[nodiscard]] std::unique_ptr<Ui::Text::String> SetWindowsMessageText(
 	Ui::Text::String &target,
 	const TextWithEntities &source,
 	const TextParseOptions &options,
 	const Ui::Text::MarkedContext &context,
-	HistoryItem *item);
+	HistoryItem *item,
+	const EntitiesInText &mentionColors);
 #endif
 
 } // namespace HistoryView

@@ -12,7 +12,9 @@ T-Telegram targets Windows x64 workstations in VFX and postproduction. The histo
 | Task 006 | Accepted by the user after manual compilation and testing of settings, persistence, menu icons and restored customizations. |
 | Task 007A | Redesign filesystem and media preferences and apply the click matrices below. |
 | Task 007B | Add automatic recognition of studio paths in ordinary messages with a default-on switch between selected path actions and ordinary-click opening. |
-| Subsequent tasks | Add mention highlighting, PM indicators and deployment defaults. Group implementation checkpoints to fit the build budget. |
+| Task 007C | Accepted after manual compilation and testing of the Windows media and path context menus. |
+| Task 008 | Highlight literal mentions of the conversation account's username in group messages and captions. Manual acceptance pending. |
+| Subsequent tasks | Add PM indicators and deployment defaults. Group implementation checkpoints to fit the build budget. |
 | Distribution | Obtain final acceptance, settle branding, licensing, credential handling and packaging, then publish an accepted executable through GitHub Releases. |
 
 Track the independent downstream version together with the exact upstream version and revision. Retain the drop-in `Telegram.exe` filename, disabled official updates and existing profile compatibility. Distribution calls for a replacement executable without a custom updater or installer. Public release numbering, name, logo, supported profile layouts and binary distribution details remain open.
@@ -62,7 +64,7 @@ Keep interior dots. Whitespace terminates recognition, including inside quotes. 
 
 ## Native customization settings
 
-Place **Settings → Advanced → T-VFX customizations** beside Experimental. Share the application-wide preferences across accounts. Monospace shortcuts and selected path actions start on. Opening paths on ordinary click starts off. Keep the editable trusted root. Media modifiers are always available on Windows. The three media switches supersede Experimental external viewing. Restore defaults clears only the current T-VFX preferences. Keep the emoji/sticker/GIF panel setting in Experimental. Automatic recognition sits above ordinary-click opening. Windows separator display sits below it. Both switches default on and participate in Restore defaults. Appearance controls belong to a future milestone.
+Place **Settings → Advanced → T-VFX customizations** beside Experimental. Share the application-wide preferences across accounts. Monospace shortcuts and selected path actions start on. Opening paths on ordinary click starts off. Keep the editable trusted root. Media modifiers are always available on Windows. The three media switches supersede Experimental external viewing. Restore defaults clears only the current T-VFX preferences. Keep the emoji/sticker/GIF panel setting in Experimental. Automatic recognition sits above ordinary-click opening. Windows separator display sits below it. Both switches default on and participate in Restore defaults. Chat highlights follows Media opening. Its username switch defaults on and participates in Restore defaults.
 
 ## Appearance
 

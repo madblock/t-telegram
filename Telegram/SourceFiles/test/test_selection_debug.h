@@ -13,6 +13,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 class HistoryItem;
 struct TextForMimeData;
 
+namespace HistoryView {
+class Element;
+} // namespace HistoryView
+
 namespace Ui {
 class PopupMenu;
 } // namespace Ui
@@ -32,7 +36,8 @@ void AddSelectionDebugInfo(
 	const QString *path = nullptr,
 	const ClickHandlerPtr &link = {},
 	const QString &actionPath = {},
-	int selectionOffset = -1);
+	int selectionOffset = -1,
+	const HistoryView::Element *view = nullptr);
 void AddWidgetSelectionDebugInfo(
 	not_null<Ui::PopupMenu*> menu,
 	const Tgw::WidgetSelection &widget);
@@ -45,7 +50,8 @@ inline void AddSelectionDebugInfo(
 		const QString * = nullptr,
 		const ClickHandlerPtr & = {},
 		const QString & = {},
-		int = -1) {
+		int = -1,
+		const HistoryView::Element * = nullptr) {
 }
 inline void AddWidgetSelectionDebugInfo(
 		not_null<Ui::PopupMenu*>,

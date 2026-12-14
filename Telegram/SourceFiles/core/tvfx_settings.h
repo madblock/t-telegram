@@ -23,6 +23,7 @@ inline constexpr auto kExternalImage = "tvfx-external-image"_cs;
 inline constexpr auto kExternalGif = "tvfx-external-gif"_cs;
 inline constexpr auto kExternalVideo = "tvfx-external-video"_cs;
 inline constexpr auto kTrustedRoot = "tvfx-trusted-root"_cs;
+inline constexpr auto kHighlightMentions = "tvfx-highlight-mentions"_cs;
 
 [[nodiscard]] inline bool Enabled(std::string_view key) {
 	return Core::App().settings().readPref<bool>(
@@ -40,6 +41,7 @@ inline constexpr auto kTrustedRoot = "tvfx-trusted-root"_cs;
 
 #ifdef Q_OS_WIN
 inline int PathPresentationRevision = 0;
+inline rpl::event_stream<> MentionHighlightChanges;
 
 [[nodiscard]] QString NormalizeTrustedRoot(QString text);
 #endif
