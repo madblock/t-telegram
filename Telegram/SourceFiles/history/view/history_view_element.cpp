@@ -492,15 +492,15 @@ int KeyboardStyle::minButtonWidth(
 
 #ifdef Q_OS_WIN
 struct Element::MentionHighlights {
-	EntitiesInText colors;
+	EntitiesInText entities;
 	bool changed = false;
 	bool spoilerRevealed = false;
 	rpl::lifetime lifetime;
 };
 
-const EntitiesInText &Element::usernameMentionColors() const {
+const EntitiesInText &Element::usernameMentionHighlights() const {
 	static const auto empty = EntitiesInText();
-	return _mentionHighlights ? _mentionHighlights->colors : empty;
+	return _mentionHighlights ? _mentionHighlights->entities : empty;
 }
 #endif
 
@@ -2411,20 +2411,20 @@ void Element::setTextWithLinks(
 			&& ranges::contains(
 				text.entities, EntityType::Mention, &EntityInText::type)) {
 			const auto self = history()->session().user();
-			const auto colors = [=] {
+			const auto highlights = [=] {
 				const auto username = self->username();
 				return (!username.isEmpty() && TVfx::Enabled(TVfx::kHighlightMentions))
-					? UsernameMentionColors(text, username)
+					? UsernameMentionHighlights(text, username)
 					: EntitiesInText();
 			};
 			_mentionHighlights = std::make_unique<MentionHighlights>();
-			_mentionHighlights->colors = colors();
+			_mentionHighlights->entities = highlights();
 			rpl::merge(
 				TVfx::MentionHighlightChanges.events(),
 				history()->session().changes().peerUpdates(
 					self, Data::PeerUpdate::Flag::Username) | rpl::to_empty
 			) | rpl::on_next([=] {
-				if (_mentionHighlights->colors != colors()) {
+				if (_mentionHighlights->entities != highlights()) {
 					_mentionHighlights->changed = true;
 					repaint();
 					history()->owner().requestViewResize(this);
@@ -2432,7 +2432,7 @@ void Element::setTextWithLinks(
 			}, _mentionHighlights->lifetime);
 		}
 		_originalPathText = SetWindowsMessageText(_text, text, options, context,
-			messageText ? _textItem : nullptr, usernameMentionColors());
+			messageText ? _textItem : nullptr, usernameMentionHighlights());
 		if (_mentionHighlights && _text.hasSpoilers()) {
 			_mentionHighlights->spoilerRevealed = keepRevealed;
 			if (keepRevealed) {

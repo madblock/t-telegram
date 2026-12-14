@@ -4,7 +4,7 @@ Task 001 · Windows x64 · 12 December 2026. This is a source inventory. Accepta
 
 ## TT-006 · Username mentions
 
-Windows chat bubbles add a display-only color span to complete literal mentions of the account's primary username in groups, supergroups and forum topics. The foreground blends the chat's attention color with its text color. A light tint of the same attention color covers the bubble behind the mention. Spoiler spans use foreground only so the background cannot give away a concealed mention. Native text selection uses the chat's selection colors.
+Windows chat bubbles show complete literal mentions of the account's primary username in semibold in groups, supergroups and forum topics. They use the same link and selection colors as other mentions.
 
 The switch under **T-VFX customizations → Chat highlights** defaults on and participates in **Restore defaults**. Flat chat captions use the message renderer. Rich pages and the separate media viewer have their own renderers.
 

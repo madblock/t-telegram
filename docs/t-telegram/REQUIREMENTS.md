@@ -68,7 +68,7 @@ Place **Settings → Advanced → T-VFX customizations** beside Experimental. Sh
 
 ## Appearance
 
-- **Self-username highlighting.** In groups, supergroups and forum topics, highlight parsed literal mentions matching the active account's complete @username case-insensitively. Exclude ID-based mentions, code text and ordinary words. Preserve clicks, selection, editing, copy and message content. Use theme-aware colors, preferably dark red on light red in the light theme.
+- **Self-username highlighting.** In groups, supergroups and forum topics, highlight parsed literal mentions matching the active account's complete @username case-insensitively. Exclude ID-based mentions, code text and ordinary words. Preserve clicks, selection, editing, copy and message content. Use semibold with the same accent color and background as other mentions.
 - **Unread private chat indicator.** Display an additional @ beside the ordinary unread count in human-to-human private chats, including muted chats, archives and all folders. Exclude bots, Saved Messages, zero unread and manual-unread-only chats. Preserve group/channel behavior. This is presentation only. Leave actual mentions, navigation, notifications, counters, read state and synchronization intact.
 
 ## Deployment defaults

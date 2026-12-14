@@ -34,9 +34,7 @@ The first manual Debug x64 build reported a missing `Platform::IsWindows()` decl
 
 ## Task 008 manual acceptance
 
-MSVC Debug x64 syntax checks passed for the seven changed translation units. Calculated foreground-to-tint contrast for the bundled Light and Night palettes ranged from 4.83:1 to 6.19:1 across incoming and outgoing bubbles. Full compilation and on-screen verification are pending.
-
-1. In a group, supergroup and forum topic, compare a mixed-case self-mention with a longer username, another username, a display name, an ID mention and inline code. Include a photo caption. Check private chats and broadcast channels for ordinary links.
+1. In a group, supergroup and forum topic, compare a mixed-case self-mention with a longer username, another username, a display name, an ID mention and inline code. Verify that only the self-mention gains semibold weight and that its color and background match the other username. Include a photo caption. Check private chats and broadcast channels for ordinary links.
 2. In light and dark themes, check incoming and outgoing bubbles, partial selection, copying, clicking, bold text and a spoiler before and after reveal. Include a trusted path in the same message and check copy restrictions in a protected group.
 3. Keep a group visible while toggling **Chat highlights** or changing the account username. Check a second account with another username and an account without one. Restart with the switch off, then use **Restore defaults**.
 4. In Windows Debug, select part of a mention, several mentions and nearby plain text. Check the mention details and existing path fields in **Copy debug info**. The action remains excluded from Release.

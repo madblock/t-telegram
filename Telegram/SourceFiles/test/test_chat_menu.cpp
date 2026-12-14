@@ -3113,7 +3113,7 @@ QJsonObject MentionSelectionInfo(
 		};
 		if (rendered) {
 			entry.insert(u"highlightApplied"_q, literal && ranges::contains(
-				view->usernameMentionColors(),
+				view->usernameMentionHighlights(),
 				entity.offset(),
 				&EntityInText::offset));
 		}

@@ -16,7 +16,7 @@
 | Media | Apply independent defaults for images, videos and GIF/GIFV. Ctrl reverses and Shift locates. Keep the click action through download and dispatch once after success. |
 | Settings | Place native, persistent, application-wide controls beside Experimental under Advanced. Separate switches allow independent rollback to upstream behavior. Exclude the existing panel option. |
 | Deployment | Optional revisioned, executable-adjacent JSON supplies validated defaults and supports manual reapplication. Preserve user overrides and unspecified preferences. File contents can be private. |
-| Mentions | Highlight complete literal self-username mentions with theme-aware colors so the active account's mentions stand out while retaining normal text behavior. |
+| Mentions | Highlight complete literal self-username mentions in semibold with the normal mention color so the active account's mentions stand out while retaining normal text behavior. |
 | Private chats | Add an @ visually beside unread counts in eligible human PMs. Preserve Telegram's actual mention, notification, read and sync semantics. |
 | Distribution | Windows x64 drop-in `Telegram.exe` preserves the studio's replacement workflow. Keep automatic upstream updates disabled so they cannot replace the customized executable. No custom installer or updater is planned. |
 | Public identity | Retain upstream license, exception, copyrights and attribution. Finalize compliant name/logo, profile compatibility and binary credential policy before distribution. |

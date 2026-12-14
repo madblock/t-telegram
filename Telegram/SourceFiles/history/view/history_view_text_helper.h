@@ -19,14 +19,12 @@ void InitElementTextPart(
 	Fn<void()> spoilerRevealed = nullptr);
 
 #ifdef Q_OS_WIN
-inline constexpr auto kUsernameMentionColor = 9;
-
 [[nodiscard]] bool IsMentionHighlightChat(not_null<const HistoryItem*> item);
 [[nodiscard]] bool MatchesUsernameMention(
 	const EntityInText &entity,
 	QStringView text,
 	QStringView username);
-[[nodiscard]] EntitiesInText UsernameMentionColors(
+[[nodiscard]] EntitiesInText UsernameMentionHighlights(
 	const TextWithEntities &source,
 	QStringView username);
 
@@ -36,7 +34,7 @@ inline constexpr auto kUsernameMentionColor = 9;
 	const TextParseOptions &options,
 	const Ui::Text::MarkedContext &context,
 	HistoryItem *item,
-	const EntitiesInText &mentionColors);
+	const EntitiesInText &mentionHighlights);
 #endif
 
 } // namespace HistoryView

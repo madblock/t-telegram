@@ -712,7 +712,7 @@ public:
 	virtual void itemDataChanged();
 	void itemTextUpdated();
 #ifdef Q_OS_WIN
-	[[nodiscard]] const EntitiesInText &usernameMentionColors() const;
+	[[nodiscard]] const EntitiesInText &usernameMentionHighlights() const;
 #endif
 	void blockquoteExpandChanged();
 

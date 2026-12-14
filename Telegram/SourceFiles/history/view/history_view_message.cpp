@@ -29,7 +29,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/history_view_reply_button.h"
 #include "history/view/history_view_rich_quote.h"
 #include "history/view/history_view_summary_header.h"
-#include "history/view/history_view_text_helper.h"
 #include "history/view/history_view_transcribe_button.h"
 #include "history/view/history_view_view_button.h" // ViewButton.
 #include "history/view/history_view_visit_actions.h"
@@ -41,7 +40,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "iv/iv_instance.h"
 #include "iv/iv_rich_page.h"
 #include "ui/chat/torn_edge.h"
-#include "ui/color_contrast.h"
 #include "ui/effects/reaction_fly_animation.h"
 #include "ui/effects/ripple_animation.h"
 #include "ui/text/text_custom_emoji.h"
@@ -3210,7 +3208,7 @@ void Message::paintText(
 	}
 
 	auto highlightRequest = context.computeHighlightCache();
-	auto textContext = Ui::Text::PaintContext{
+	const auto textContext = Ui::Text::PaintContext{
 		.position = trect.topLeft(),
 		.availableWidth = std::max(textRealWidth(), trect.width()),
 		.palette = &stm->textPalette,
@@ -3233,26 +3231,7 @@ void Message::paintText(
 			? delegate()->elementEmojiRepaint(this, p)
 			: nullptr,
 	};
-#ifdef Q_OS_WIN
-	if (!usernameMentionColors().empty()) {
-		const auto red = context.st->attentionButtonFg();
-		const auto tint = QBrush(anim::color(stm->msgBg, red, 0.14));
-		auto foreground = anim::color(red, stm->historyTextFg, 0.30);
-		if (Ui::CountContrast(foreground, tint.color()) < 4.5) {
-			foreground = anim::color(red, stm->historyTextFg, 0.75);
-		}
-		const auto pen = QPen(foreground);
-		auto colors = std::array<Ui::Text::SpecialColor, kUsernameMentionColor>();
-		Expects(textContext.colors.size() + 1 == colors.size());
-		ranges::copy(textContext.colors, colors.begin());
-		colors.back() = { &pen, &stm->textPalette.selectLinkFg->p, &tint };
-		textContext.colors = colors;
-		text().draw(p, textContext);
-	} else
-#endif
-	{
-		text().draw(p, textContext);
-	}
+	text().draw(p, textContext);
 	if (needRippleMask && !ripplePath.isEmpty()) {
 		createLinkRippleMask(
 			ripplePath,

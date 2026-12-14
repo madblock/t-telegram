@@ -47,26 +47,22 @@ bool MatchesUsernameMention(
 			username, Qt::CaseInsensitive) == 0;
 }
 
-EntitiesInText UsernameMentionColors(
+EntitiesInText UsernameMentionHighlights(
 		const TextWithEntities &source,
 		QStringView username) {
 	auto result = EntitiesInText();
-	auto spoilers = ReplacedTextRanges();
 	auto excluded = ReplacedTextRanges();
 	for (const auto &entity : source.entities) {
 		if (!entity.validForText(source.text.size())) {
 			continue;
 		}
 		const auto end = entity.offset() + entity.length();
-		if (entity.type() == EntityType::Spoiler) {
-			spoilers.add(entity.offset(), end);
-		} else if (entity.type() == EntityType::Code
+		if (entity.type() == EntityType::Code
 			|| entity.type() == EntityType::Pre
 			|| EntityReplacesText(entity)) {
 			excluded.add(entity.offset(), end);
 		}
 	}
-	spoilers.prepare();
 	excluded.prepare();
 	for (const auto &entity : source.entities) {
 		if (!MatchesUsernameMention(entity, source.text, username)) {
@@ -75,9 +71,7 @@ EntitiesInText UsernameMentionColors(
 		const auto from = entity.offset();
 		const auto till = from + entity.length();
 		if (!excluded.overlaps(from, till)) {
-			result.push_back({ EntityType::Colorized, from, entity.length(),
-				QString(spoilers.overlaps(from, till) ? 1 : 2,
-					QChar(kUsernameMentionColor)) });
+			result.push_back({ EntityType::Semibold, from, entity.length() });
 		}
 	}
 	return result;
@@ -89,7 +83,7 @@ std::unique_ptr<Ui::Text::String> SetWindowsMessageText(
 		const TextParseOptions &options,
 		const Ui::Text::MarkedContext &context,
 		HistoryItem *item,
-		const EntitiesInText &mentionColors) {
+		const EntitiesInText &mentionHighlights) {
 	auto shown = source;
 	auto links = std::vector<ClickHandlerPtr>();
 	if (item && !item->hideLinks() && !item->forbidsForward()
@@ -112,8 +106,8 @@ std::unique_ptr<Ui::Text::String> SetWindowsMessageText(
 				u"internal:index"_q + QChar(ushort(links.size())) });
 		}
 	}
-	shown.entities += mentionColors;
-	if (!source.entities.empty() && (!links.empty() || !mentionColors.empty())) {
+	shown.entities += mentionHighlights;
+	if (!source.entities.empty() && (!links.empty() || !mentionHighlights.empty())) {
 		std::stable_sort(shown.entities.begin(), shown.entities.end(),
 			[](const EntityInText &a, const EntityInText &b) {
 				return a.offset() < b.offset();
@@ -123,7 +117,7 @@ std::unique_ptr<Ui::Text::String> SetWindowsMessageText(
 	for (auto i = 0; i != int(links.size()); ++i) {
 		target.setLink(i + 1, links[i]);
 	}
-	return (shown.text != source.text)
+	return (shown.text != source.text || !mentionHighlights.empty())
 		? std::make_unique<Ui::Text::String>(
 			st::messageTextStyle, source, options, target.minResizeWidth(), context)
 		: nullptr;
