@@ -7,6 +7,14 @@ trigger.
 
 Follow [T-Telegram's manual build policy](docs/t-telegram/DEVELOPMENT.md).
 
+For approved downstream work, the owner authorizes Git inspection, staging,
+unstaging, commits, fetches, non-destructive integration, pushes to
+`origin/develop` and synchronization of local development and build branches.
+Proceed without separate conversational confirmation. Sandbox permissions
+still apply. Force pushes, destructive resets, discarding user changes,
+modifying `main`, rewriting published history and changing immutable legacy
+refs require separate authorization.
+
 ## AI Tasks
 
 "Task" always means one work record in the sibling `ai-tdesktop` repository,
