@@ -896,15 +896,11 @@ void MonospaceClickHandler::onClick(ClickContext context) const {
 #ifdef Q_OS_WIN
 	// T-VFX TT-003 Monospace path gestures
 	const auto modifiers = QGuiApplication::keyboardModifiers();
-	if ((modifiers & (Qt::ShiftModifier | Qt::ControlModifier))
-		&& TVfx::Enabled(TVfx::kMonospacePaths)) {
-		if (const auto path = Platform::File::StudioPath(_text); !path.isEmpty()) {
-			using Action = Platform::File::StudioPathAction;
-			Platform::File::DispatchStudioPath(path, (modifiers & Qt::ShiftModifier)
-				? Action::Reveal
-				: Action::Open);
-			return;
-		}
+	if ((button == Qt::LeftButton
+			|| (modifiers & (Qt::ShiftModifier | Qt::ControlModifier)))
+		&& TVfx::Enabled(TVfx::kMonospacePaths)
+		&& Platform::File::HandleStudioPathClick(_text, modifiers)) {
+		return;
 	}
 #endif
 	const auto my = context.other.value<ClickHandlerContext>();

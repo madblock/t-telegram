@@ -18,6 +18,7 @@ enum class StudioPathAction {
 };
 
 [[nodiscard]] QString StudioPath(QString text);
+[[nodiscard]] bool HandleStudioPathClick(QString text, Qt::KeyboardModifiers modifiers);
 void DispatchStudioPath(const QString &path, StudioPathAction action);
 
 inline QString UrlToLocal(const QUrl &url) {

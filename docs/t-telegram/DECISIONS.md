@@ -13,7 +13,7 @@
 | Filesystem | Remove downstream existence probes from recognition and pre-dispatch decisions. The user's experience showed these checks harm responsiveness. Use explicit gestures, lexical normalization, Shift precedence, OS dispatch and targeted confirmation. Preserve upstream protections. |
 | Trusted root | A configurable, component-bounded UNC prefix recognizes ordinary message paths at the studio. The public default is `//Server2/Files/Projects/`. Preserve original text and server entities. Deployment defaults may supply another root. |
 | Existing defaults | TT-002 changes an upstream option's declared default. The existing Experimental switch and stored preferences stay authoritative. Similar defaults may be considered later. |
-| Media | Separate gesture and video-default switches let users choose independently. Both default on. Carry the original operation through downloads and execute it once on success. |
+| Media | Apply independent defaults for images, videos and GIF/GIFV. Ctrl reverses and Shift locates. Keep the click action through download and dispatch once after success. |
 | Settings | Place native, persistent, application-wide controls beside Experimental under Advanced. Separate switches allow independent rollback to upstream behavior. Exclude the existing panel option. |
 | Deployment | Optional revisioned, executable-adjacent JSON supplies validated defaults and supports manual reapplication. Preserve user overrides and unspecified preferences. File contents can be private. |
 | Mentions | Highlight complete literal self-username mentions with theme-aware colors so the active account's mentions stand out while retaining normal text behavior. |
@@ -29,8 +29,12 @@
 
 ## Task 006 customization settings
 
-- Store the four default-on switches and the UTF-8 trusted root in the profile’s application-wide `Core::Settings` key/value preferences. All account windows use the current values. Restore defaults clears these five keys.
-- Disabling media shortcuts suspends video inversion and retains its saved choice. The upstream External media viewer option still determines ordinary routing. With shortcuts enabled, Shift takes precedence over that option.
-- Save the trusted UNC root with forward slashes and a trailing separator. Empty disables direct dispatch exemptions. Validation uses the same lexical parser as message paths.
+The user compiled and accepted Task 006, including the native page, persistence, menu icons and existing customizations.
+
+## Task 007A settings and click behavior
+
+Use the [Windows interaction matrices](CUSTOMIZATIONS.md#task-007a-windows-interactions). Retain the existing application keys for monospace, selected paths, trusted root and the explicit video choice. The old media master key is inert. Keep the upstream Experimental value compatible with existing storage and remove its Windows control and routing effect. Restore defaults clears the six current switches and the trusted root only.
+
+Keep the lexical UNC root normalization, case-insensitive component boundary, traversal checks, extension allowlist and confirmation rules. An empty root removes direct dispatch exemptions. Automatic recognition in ordinary messages is reserved for 007B.
 
 Text boundaries and styling, profile fallback policy, deployment schema, signing, release number and final publication details remain open. See [requirements and milestones](REQUIREMENTS.md).

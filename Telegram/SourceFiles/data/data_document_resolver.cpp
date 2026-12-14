@@ -91,7 +91,8 @@ void LaunchWithWarning(
 		// not_null<Window::Controller*> controller,
 		const QString &name,
 		HistoryItem *item,
-		Fn<void()> launched) {
+		Fn<void()> launched,
+		Fn<bool()> allowed) {
 	const auto type = Core::DetectLaunchType(name);
 	const auto nameType = type.nameType;
 	const auto extension = type.extension;
@@ -100,6 +101,9 @@ void LaunchWithWarning(
 	auto &settings = app.settings();
 	const auto isIpReveal = type.ipRevealing && settings.ipRevealWarning();
 	const auto warn = LauncherWouldWarn(settings, type, item);
+	const auto mode = allowed
+		? File::LaunchMode::OnlyIfUnlocked
+		: File::LaunchMode::Default;
 	if (extension.isEmpty()) {
 		// If you launch a file without extension, like "test", in case
 		// there is an executable file with the same name in this folder,
@@ -109,6 +113,9 @@ void LaunchWithWarning(
 		//
 		// Let's force it for all platforms for files without extension.
 		crl::on_main([=] {
+			if (allowed && !allowed()) {
+				return;
+			}
 			if (launched) {
 				launched();
 			}
@@ -119,10 +126,13 @@ void LaunchWithWarning(
 		if (launched) {
 			launched();
 		}
-		File::Launch(name);
+		File::Launch(name, mode);
 		return;
 	}
 	const auto callback = [=, &app, &settings](bool checked) {
+		if (allowed && !allowed()) {
+			return;
+		}
 		if (checked) {
 			if (isIpReveal) {
 				settings.setIpRevealWarning(false);
@@ -136,7 +146,7 @@ void LaunchWithWarning(
 		if (launched) {
 			launched();
 		}
-		File::Launch(name);
+		File::Launch(name, mode);
 	};
 	auto text = isIpReveal
 		? tr::lng_launch_svg_warning(tr::marked)

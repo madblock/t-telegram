@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/media/history_view_file.h"
 
+#include "core/tvfx_settings.h"
 #include "data/data_document.h"
 #include "data/data_file_click_handler.h"
 #include "data/data_session.h"
@@ -20,18 +21,20 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "styles/style_chat.h"
 
+#include <QtGui/QGuiApplication>
+
 namespace HistoryView {
 
 bool File::toggleSelectionByHandlerClick(const ClickHandlerPtr &p) const {
-	return p == _openl || p == _savel || p == _cancell;
+	return p == _openl || p == _savel || p == _cancell || p == _bodyDownload;
 }
 
 bool File::dragItemByHandler(const ClickHandlerPtr &p) const {
-	return p == _openl || p == _savel || p == _cancell;
+	return p == _openl || p == _savel || p == _cancell || p == _bodyDownload;
 }
 
 void File::clickHandlerActiveChanged(const ClickHandlerPtr &p, bool active) {
-	if (p == _savel || p == _cancell) {
+	if (p == _savel || p == _cancell || p == _bodyDownload) {
 		if (active && !dataLoaded()) {
 			ensureAnimation();
 			_animation->a_thumbOver.start([=] { repaint(); }, 0., 1., st::msgFileOverDuration);
@@ -53,6 +56,7 @@ void File::setLinks(
 		FileClickHandlerPtr &&cancell) {
 	_openl = std::move(openl);
 	_savel = std::move(savel);
+	_bodyDownload = _savel;
 	_cancell = std::move(cancell);
 }
 
@@ -63,6 +67,9 @@ void File::refreshParentId(not_null<HistoryItem*> realParent) {
 	}
 	if (_savel) {
 		_savel->setMessageId(contextId);
+	}
+	if (_bodyDownload && _bodyDownload != _savel) {
+		_bodyDownload->setMessageId(contextId);
 	}
 	if (_cancell) {
 		_cancell->setMessageId(contextId);
@@ -175,6 +182,17 @@ void File::setDocumentLinks(
 				_parent->delegate()->elementCancelUpload(id);
 			}),
 			context));
+	if (Platform::IsWindows()) {
+		_bodyDownload = std::make_shared<DocumentOpenClickHandler>(
+			document,
+			crl::guard(this, [=](FullMsgId) {
+				const auto modified = QGuiApplication::keyboardModifiers()
+					& (Qt::ShiftModifier | Qt::ControlModifier);
+				const auto open = modified || !TVfx::ViewerPreference(document).empty();
+				(open ? _openl : _savel)->onClick({ Qt::LeftButton });
+			}),
+			context);
+	}
 }
 
 File::~File() = default;

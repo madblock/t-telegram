@@ -5101,7 +5101,7 @@ void OverlayWidget::displayDocument(
 			initSponsoredButton();
 			if (_documentMedia->canBePlayed()
 				&& initStreaming(startStreaming)) {
-			} else if (_document->isVideoFile()) {
+			} else if (_document->isVideoForPlayback()) {
 				_documentMedia->automaticLoad(fileOrigin(), _message);
 				initStreamingThumbnail();
 			} else if (_document->isTheme()) {
@@ -5567,7 +5567,7 @@ bool OverlayWidget::createStreamingObjects() {
 	_streamed->withSound = video
 		&& !video->isSilentVideo()
 		&& (_document->isAudioFile()
-			|| _document->isVideoFile()
+			|| _document->isVideoForPlayback()
 			|| _document->isVoiceMessage()
 			|| _document->isVideoMessage());
 	if (streamingRequiresControls()) {

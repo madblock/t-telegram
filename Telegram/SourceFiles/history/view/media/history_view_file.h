@@ -44,7 +44,7 @@ protected:
 	using FileClickHandlerPtr = std::shared_ptr<FileClickHandler>;
 
 	not_null<HistoryItem*> _realParent;
-	FileClickHandlerPtr _openl, _savel, _cancell;
+	FileClickHandlerPtr _openl, _savel, _cancell, _bodyDownload;
 
 	void setLinks(
 		FileClickHandlerPtr &&openl,

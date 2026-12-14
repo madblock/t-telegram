@@ -207,7 +207,8 @@ Gif::Gif(
 		setDocumentLinks(_data, realParent);
 	} else {
 		setDocumentLinks(_data, realParent, [=] {
-			if (!_data->createMediaView()->canBePlayed()
+			if (Platform::IsWindows()
+				|| !_data->createMediaView()->canBePlayed()
 				|| !_data->isAnimation()
 				|| _data->isVideoMessage()
 				|| !canPlayInline()) {
@@ -2054,7 +2055,7 @@ ClickHandlerPtr Gif::currentVideoLink(bool fullFeatured) const {
 	case Action::Open:
 	case Action::Streaming: return _openl;
 	case Action::Cancel: return _cancell;
-	case Action::Download: return _savel;
+	case Action::Download: return _bodyDownload;
 	}
 	Unexpected("Action in Gif::currentVideoLink.");
 }

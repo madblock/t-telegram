@@ -55,7 +55,8 @@ public:
 		not_null<DocumentData*> document,
 		Mode mode = Mode::ToCacheOrFile,
 		Fn<void()> started = nullptr,
-		Fn<void()> cancelled = nullptr);
+		Fn<void()> cancelled = nullptr,
+		Fn<bool()> allowed = nullptr);
 	static void SaveAndTrack(
 		FullMsgId itemId,
 		not_null<DocumentData*> document,

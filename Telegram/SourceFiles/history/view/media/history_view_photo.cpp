@@ -882,7 +882,7 @@ TextState Photo::textState(QPoint point, StateRequest request) const {
 			? _openl
 			: _data->loading()
 			? _cancell
-			: _savel;
+			: (Platform::IsWindows() ? _openl : _savel);
 		if (_enlarge && result.link == _openl) {
 			const auto rect = _enlarge->rect(width());
 			const auto over = rect.contains(point);
@@ -1089,7 +1089,7 @@ TextState Photo::getStateGrouped(
 		? _openl
 		: _data->loading()
 		? _cancell
-		: _savel;
+		: (Platform::IsWindows() ? _openl : _savel);
 	return TextState(_parent, std::move(link));
 }
 

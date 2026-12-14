@@ -39,6 +39,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include <QtGui/QPainter>
 
+#include <QtGui/QGuiApplication>
+
 namespace HistoryView {
 namespace {
 
@@ -552,6 +554,22 @@ void Sticker::refreshLink() {
 				_parent->delegate()->elementOpenDocument(_data, id);
 			}),
 			_parent->data()->fullId());
+	}
+	if (Platform::IsWindows() && sticker && sticker->isAnimated()
+		&& !_sensitiveBlurred && !emojiSticker()) {
+		const auto ordinary = _link;
+		const auto click = [=](ClickContext context) {
+			if (context.button == Qt::LeftButton
+				&& (QGuiApplication::keyboardModifiers()
+					& (Qt::ControlModifier | Qt::ShiftModifier))) {
+				_parent->delegate()->elementOpenDocument(
+					_data,
+					_parent->data()->fullId());
+			} else if (ordinary) {
+				ordinary->onClick(context);
+			}
+		};
+		_link = std::make_shared<LambdaClickHandler>(crl::guard(this, click));
 	}
 }
 

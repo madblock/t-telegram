@@ -1360,7 +1360,8 @@ TVfxCustomizations::TVfxCustomizations(
 	};
 	const auto addToggle = [&](
 			std::string_view key,
-			rpl::producer<QString> title) {
+			rpl::producer<QString> title,
+			rpl::producer<QString> description) {
 		const auto button = AddButtonWithIcon(
 			content,
 			std::move(title),
@@ -1371,31 +1372,49 @@ TVfxCustomizations::TVfxCustomizations(
 		button->addClickHandler([=] {
 			Core::App().settings().writePref<bool>(key, !Enabled(key));
 		});
-		return button;
+		Ui::AddDividerText(content, std::move(description));
 	};
 
 	Ui::AddSkip(content);
 	Ui::AddSubsectionTitle(content, tr::lng_tvfx_filesystem());
-	addToggle(kMonospacePaths, tr::lng_tvfx_monospace());
-	addToggle(kSelectedPaths, tr::lng_tvfx_selected());
+	Ui::AddDividerText(content, tr::lng_tvfx_filesystem_about());
+	addToggle(
+		kMonospacePaths,
+		tr::lng_tvfx_monospace(),
+		tr::lng_tvfx_monospace_about());
+	addToggle(
+		kSelectedPaths,
+		tr::lng_tvfx_selected(),
+		tr::lng_tvfx_selected_about());
+	addToggle(
+		kOpenPaths,
+		tr::lng_tvfx_open_paths(),
+		tr::lng_tvfx_open_paths_about());
 	AddButtonWithLabel(
 		content,
 		tr::lng_tvfx_root(),
 		changes() | rpl::map([] { return TrustedRoot(); }),
 		st::settingsButtonNoIcon
 	)->addClickHandler([=] { controller->show(Box(EditTrustedRootBox)); });
+	Ui::AddDividerText(content, tr::lng_tvfx_root_description());
 
 	Ui::AddSkip(content);
 	Ui::AddDivider(content);
 	Ui::AddSkip(content);
 	Ui::AddSubsectionTitle(content, tr::lng_tvfx_media());
-	const auto media = addToggle(kMediaShortcuts, tr::lng_tvfx_media_shortcuts());
-	const auto video = addToggle(kExternalVideo, tr::lng_tvfx_external_video());
-	media->toggledValue() | rpl::on_next([=](bool enabled) {
-		video->setEnabled(enabled);
-		video->setDisabled(!enabled);
-		video->setToggleLocked(!enabled);
-	}, video->lifetime());
+	Ui::AddDividerText(content, tr::lng_tvfx_media_about());
+	addToggle(
+		kExternalImage,
+		tr::lng_tvfx_external_image(),
+		tr::lng_tvfx_external_image_about());
+	addToggle(
+		kExternalVideo,
+		tr::lng_tvfx_external_video(),
+		tr::lng_tvfx_external_video_about());
+	addToggle(
+		kExternalGif,
+		tr::lng_tvfx_external_gif(),
+		tr::lng_tvfx_external_gif_about());
 
 	Ui::AddSkip(content);
 	Ui::AddDivider(content);
@@ -1408,7 +1427,8 @@ TVfxCustomizations::TVfxCustomizations(
 			.text = tr::lng_tvfx_restore_confirm(),
 			.confirmed = [] {
 				for (const auto key : { kMonospacePaths, kSelectedPaths,
-						kMediaShortcuts, kExternalVideo, kTrustedRoot }) {
+						kOpenPaths, kExternalImage, kExternalVideo, kExternalGif,
+						kTrustedRoot }) {
 					Core::App().settings().clearPref(key);
 				}
 			},

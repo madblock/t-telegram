@@ -56,7 +56,8 @@ struct ImageOpenCheck {
 void LaunchWithWarning(
 	const QString &name,
 	HistoryItem *item,
-	Fn<void()> launched = nullptr);
+	Fn<void()> launched = nullptr,
+	Fn<bool()> allowed = nullptr);
 
 base::binary_guard ReadBackgroundImageAsync(
 	not_null<Data::DocumentMedia*> media,

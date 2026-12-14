@@ -9736,9 +9736,22 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_tvfx_root" = "Trusted project root";
 "lng_tvfx_root_about" = "Enter a network folder. Leave it empty to require confirmation for every path.";
 "lng_tvfx_root_invalid" = "Enter an absolute network path with a server and share name.";
-"lng_tvfx_media" = "Media handling";
-"lng_tvfx_media_shortcuts" = "Custom media-opening shortcuts";
+"lng_tvfx_filesystem_about" = "Click to copy or open a path according to your preference. Ctrl performs the alternative action. Shift shows the target in Explorer.";
+"lng_tvfx_monospace_about" = "Enable file path actions for monospace text.";
+"lng_tvfx_selected_about" = "Add Open and Show in Folder for selected paths.";
+"lng_tvfx_open_paths" = "Open paths on ordinary click";
+"lng_tvfx_open_paths_about" = "Click to open a path instead of copying it. Ctrl reverses this behavior.";
+"lng_tvfx_root_description" = "Network directory trusted for studio file operations.";
+"lng_tvfx_media" = "Media opening";
+"lng_tvfx_media_about" = "Click to open using your preferred viewer. Hold Ctrl to use the alternative viewer, or Shift to show the file in Explorer.";
+"lng_tvfx_external_image" = "Open images externally by default";
+"lng_tvfx_external_image_about" = "Use the system image viewer instead of Telegram's viewer.";
 "lng_tvfx_external_video" = "Open videos externally by default";
+"lng_tvfx_external_video_about" = "Use the system video player instead of Telegram's player.";
+"lng_tvfx_external_gif" = "Open GIFs externally by default";
+"lng_tvfx_external_gif_about" = "Use an external application instead of Telegram's animation viewer.";
+"lng_tvfx_media_unavailable" = "This media cannot be saved or opened externally.";
+"lng_tvfx_viewer_unavailable" = "Telegram cannot display this file.";
 "lng_tvfx_restore" = "Restore defaults";
 "lng_tvfx_restore_confirm" = "Restore the T-VFX switches and the trusted project root to their defaults?";
 

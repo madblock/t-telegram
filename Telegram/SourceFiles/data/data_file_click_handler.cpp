@@ -77,7 +77,8 @@ void DocumentSaveClickHandler::Save(
 		not_null<DocumentData*> data,
 		Mode mode,
 		Fn<void()> started,
-		Fn<void()> cancelled) {
+		Fn<void()> cancelled,
+		Fn<bool()> allowed) {
 	const auto toCache = (mode == Mode::ToCacheOrFile && data->saveToCache());
 	if (data->isNull()
 		|| (data->forbidsFileSave() && !(toCache && data->isVideoMessage()))) {
@@ -94,6 +95,12 @@ void DocumentSaveClickHandler::Save(
 		// If we call file dialog synchronously, it will stop
 		// background thread timers from working which would
 		// stop audio playback in voice chats / live streams.
+		if (allowed && !allowed()) {
+			if (cancelled) {
+				cancelled();
+			}
+			return;
+		}
 		if (mode != Mode::ToNewFile && data->saveFromDataSilent()) {
 			if (started) {
 				started();
@@ -117,7 +124,7 @@ void DocumentSaveClickHandler::Save(
 		if (!weak) {
 			return;
 		}
-		if (!savename.isEmpty()) {
+		if (!savename.isEmpty() && (!allowed || allowed())) {
 			data->save(origin, savename);
 			if (started) {
 				started();

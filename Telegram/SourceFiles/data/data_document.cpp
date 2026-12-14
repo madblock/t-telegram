@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/application.h"
 #include "core/file_utilities.h"
 #include "core/mime_type.h"
+#include "core/tvfx_settings.h"
 #include "data/stickers/data_stickers.h"
 #include "data/data_document_media.h"
 #include "data/data_document_resolver.h"
@@ -1726,6 +1727,23 @@ auto DocumentData::createStreamedDownloader(
 		cacheTag());
 }
 
+std::string_view TVfx::ViewerPreference(not_null<DocumentData*> document) {
+	if (document->sticker() || document->isVideoMessage() || document->isTheme()) {
+		return {};
+	} else if (document->isAnimation()
+		|| (document->type == FileDocument
+			&& (document->filename().endsWith(u".gif"_q, Qt::CaseInsensitive)
+				|| (document->filename().isEmpty()
+					&& document->mimeString() == u"image/gif"_q)))) {
+		return TVfx::kExternalGif;
+	} else if (document->isVideoForPlayback()) {
+		return TVfx::kExternalVideo;
+	} else if (document->isImage()) {
+		return TVfx::kExternalImage;
+	}
+	return {};
+}
+
 bool DocumentData::useStreamingLoader() const {
 	if (size <= 0) {
 		return false;
@@ -1733,7 +1751,7 @@ bool DocumentData::useStreamingLoader() const {
 		return info->isWebm();
 	}
 	return isAnimation()
-		|| isVideoFile()
+		|| isVideoForPlayback()
 		|| isAudioFile()
 		|| isVoiceMessage();
 }
@@ -1915,7 +1933,10 @@ bool DocumentData::isAnimation() const {
 		|| ((_filename.isEmpty()
 			|| _nameType == Core::NameType::Image
 			|| _nameType == Core::NameType::Video)
-			&& hasMimeType(u"image/gif"_q)
+			&& (hasMimeType(u"image/gif"_q)
+				|| (Platform::IsWindows()
+					&& type == FileDocument
+					&& _filename.endsWith(u".gif"_q, Qt::CaseInsensitive)))
 			&& !(_flags & Flag::StreamingPlaybackFailed));
 }
 
@@ -1969,6 +1990,13 @@ bool DocumentData::isSharedMediaMusic() const {
 
 bool DocumentData::isVideoFile() const {
 	return (type == VideoDocument);
+}
+
+bool DocumentData::isVideoForPlayback() const {
+	return isVideoFile()
+		|| (Platform::IsWindows()
+			&& type == FileDocument
+			&& nameType() == Core::NameType::Video);
 }
 
 bool DocumentData::isSilentVideo() const {

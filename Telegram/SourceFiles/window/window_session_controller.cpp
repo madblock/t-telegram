@@ -52,6 +52,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "chat_helpers/tabbed_selector.h"
 #include "core/application.h"
 #include "core/tvfx_settings.h"
+#include "data/data_story.h"
 #include "core/click_handler_types.h"
 #include "core/core_screenshot_protection.h"
 #include "core/file_utilities.h"
@@ -154,14 +155,10 @@ base::options::toggle OptionExternalMediaViewer({
 	.description = "Use system media viewer instead of the internal one.",
 });
 
-[[nodiscard]] bool MediaShortcutsEnabled() {
-	return Platform::IsWindows() && TVfx::Enabled(TVfx::kMediaShortcuts);
-}
-
-[[nodiscard]] bool HasSavingRestriction(HistoryItem *item) {
+[[nodiscard]] bool AllowsMediaExport(HistoryItem *item) {
 	return item
-		&& (item->forbidsSaving()
-			|| !item->history()->peer->allowsForwarding());
+		&& !item->forbidsSaving()
+		&& item->history()->peer->allowsForwarding();
 }
 
 class MainWindowShow final : public ChatHelpers::Show {
@@ -3682,54 +3679,99 @@ void SessionController::hideLayer(anim::type animated) {
 	_window->hideLayer(animated);
 }
 
-// T-VFX TT-005 Media gestures and external video default
-SessionController::MediaAction SessionController::chooseMediaAction(bool video) {
-	if (!MediaShortcutsEnabled()) {
-		return OptionExternalMediaViewer.value()
-			? MediaAction::Open
-			: MediaAction::Internal;
-	}
-	const auto modifiers = QGuiApplication::keyboardModifiers();
+// T-VFX TT-005 Media opening and deferred file actions
+auto SessionController::chooseMediaAction(bool externalByDefault)
+-> MediaAction {
+	const auto modifiers = Platform::IsWindows()
+		? QGuiApplication::keyboardModifiers()
+		: Qt::KeyboardModifiers();
 	if (modifiers & Qt::ShiftModifier) {
 		return MediaAction::Reveal;
 	}
-	const auto ctrl = bool(modifiers & Qt::ControlModifier);
-	const auto invert = video && TVfx::Enabled(TVfx::kExternalVideo);
-	return (OptionExternalMediaViewer.value() || (invert != ctrl))
+	return (externalByDefault != bool(modifiers & Qt::ControlModifier))
 		? MediaAction::Open
 		: MediaAction::Internal;
 }
 
-bool SessionController::beginMediaAction(MediaKey key, MediaAction action) {
+auto SessionController::mediaRequest(
+		MediaAction action,
+		Data::FileOrigin origin,
+		DocumentData *document,
+		FullMsgId shared)
+-> PendingMediaAction {
+	const auto allowed = [weak = base::make_weak(this), origin, document, shared] {
+		const auto that = weak.get();
+		if (!that || Core::App().passcodeLocked()
+			|| (document && document->forbidsFileSave())) {
+			return false;
+		}
+		auto &data = that->session().data();
+		if (shared && !AllowsMediaExport(data.message(shared))) {
+			return false;
+		} else if (const auto id = std::get_if<FullMsgId>(&origin.data)) {
+			return AllowsMediaExport(data.message(*id));
+		} else if (const auto id = std::get_if<FullStoryId>(&origin.data)) {
+			const auto story = data.stories().lookup(*id);
+			return story && !(*story)->call() && (*story)->canDownloadChecked();
+		} else if (const auto photo = std::get_if<Data::FileOriginPeerPhoto>(&origin.data)) {
+			return data.peer(photo->peerId)->allowsForwarding();
+		} else if (const auto photo = std::get_if<Data::FileOriginUserPhoto>(&origin.data)) {
+			return data.user(photo->userId)->allowsForwarding();
+		}
+		return true;
+	};
+	const auto explicitAction = std::holds_alternative<FullStoryId>(origin.data)
+		|| (Platform::IsWindows()
+			&& (QGuiApplication::keyboardModifiers()
+				& (Qt::ShiftModifier | Qt::ControlModifier)));
+	if (action != MediaAction::Internal && !explicitAction
+		&& !Core::App().passcodeLocked() && !allowed()) {
+		action = MediaAction::Internal;
+	}
+	const auto id = std::get_if<FullMsgId>(&origin.data);
+	return { action, allowed, id ? *id : shared, nullptr };
+}
+
+bool SessionController::beginMediaAction(MediaKey key, PendingMediaAction request) {
 	if (const auto i = _pendingMediaActions.find(key)
 			; i != _pendingMediaActions.end()) {
-		i->second = action;
+		i->second = std::move(request);
 		return false;
-	} else if (action == MediaAction::Internal || Core::App().passcodeLocked()) {
+	} else if (request.action == MediaAction::Internal) {
+		return false;
+	} else if (!request.allowed()) {
+		showToast(tr::lng_tvfx_media_unavailable(tr::now));
 		return false;
 	}
-	_pendingMediaActions.emplace(key, action);
+	_pendingMediaActions.emplace(key, std::move(request));
 	return true;
 }
 
 void SessionController::finishMediaAction(MediaKey key, const QString &path) {
-	const auto action = _pendingMediaActions.take(key);
-	if (path.isEmpty() || Core::App().passcodeLocked()) {
+	const auto request = _pendingMediaActions.take(key);
+	if (!request || path.isEmpty() || !request->allowed()) {
 		return;
-	} else if (action == MediaAction::Reveal) {
+	} else if (request->action == MediaAction::Reveal) {
 		File::ShowInFolder(path);
-	} else if (action == MediaAction::Open) {
-		File::Launch(path, File::LaunchMode::OnlyIfUnlocked);
+	} else if (request->action == MediaAction::Open) {
+		Data::LaunchWithWarning(
+			path,
+			session().data().message(request->message),
+			request->opened,
+			request->allowed);
 	}
 }
 
 void SessionController::saveDocumentForAction(
 		not_null<DocumentData*> document,
-		FullMsgId id) {
+		Data::FileOrigin origin) {
 	const auto key = document->mediaKey();
 	const auto started = crl::guard(this, [=] {
 		if (!document->loading()) {
-			finishMediaAction(key, document->filepath(true));
+			finishMediaAction(key, (!document->cancelled()
+				&& document->status != FileDownloadFailed)
+				? document->filepath(true)
+				: QString());
 			return;
 		}
 		const auto target = document->loadingFilePath();
@@ -3744,28 +3786,72 @@ void SessionController::saveDocumentForAction(
 		}, _lifetime);
 	});
 	DocumentSaveClickHandler::Save(
-		id,
+		origin,
 		document,
 		DocumentSaveClickHandler::Mode::ToFile,
 		started,
-		crl::guard(this, [=] { _pendingMediaActions.remove(key); }));
+		crl::guard(this, [=] { _pendingMediaActions.remove(key); }),
+		[weak = base::make_weak(this), key] {
+			const auto that = weak.get();
+			if (!that) {
+				return false;
+			}
+			const auto i = that->_pendingMediaActions.find(key);
+			return i != that->_pendingMediaActions.end()
+				&& i->second.action != MediaAction::Internal
+				&& i->second.allowed();
+		});
 }
 
-bool SessionController::openPhotoExternal(
+void SessionController::openDocumentExternal(
+		not_null<DocumentData*> document,
+		Data::FileOrigin origin,
+		PendingMediaAction request) {
+	const auto key = document->mediaKey();
+	if (!beginMediaAction(key, std::move(request))) {
+		return;
+	}
+	const auto path = document->filepath(Platform::IsWindows());
+	if (!path.isEmpty()) {
+		finishMediaAction(key, path);
+	} else if (Platform::IsWindows() || document->loadedInMediaCache()) {
+		saveDocumentForAction(document, origin);
+	} else {
+		_pendingMediaActions.remove(key);
+		DocumentSaveClickHandler::Save(
+			origin,
+			document,
+			DocumentSaveClickHandler::Mode::ToFile);
+	}
+}
+
+bool SessionController::handlePhotoClick(
+		not_null<PhotoData*> photo,
+		Data::FileOrigin origin) {
+	if (photo->extendedMediaPreview()) {
+		return false;
+	}
+	const auto action = chooseMediaAction(Platform::IsWindows()
+		? TVfx::Enabled(TVfx::kExternalImage)
+		: OptionExternalMediaViewer.value());
+	auto request = mediaRequest(action, origin);
+	const auto external = request.action != MediaAction::Internal;
+	openPhotoExternal(photo, origin, std::move(request));
+	return external;
+}
+
+void SessionController::openPhotoExternal(
 		not_null<PhotoData*> photo,
 		Data::FileOrigin origin,
-		HistoryItem *item) {
-	const auto action = HasSavingRestriction(item)
-		? MediaAction::Internal
-		: chooseMediaAction(false);
+		PendingMediaAction request) {
 	const auto key = photo->mediaKey();
-	if (!beginMediaAction(key, action)) {
-		return action != MediaAction::Internal;
+	if (!beginMediaAction(key, std::move(request))) {
+		return;
 	}
 	const auto existing = photo->location(true).name();
 	if (!existing.isEmpty()) {
 		finishMediaAction(key, existing);
-		return true;
+		return;
 	}
 	const auto media = photo->createMediaView();
 	const auto weak = base::make_weak(this);
@@ -3777,13 +3863,18 @@ bool SessionController::openPhotoExternal(
 		u".jpg"_q,
 		false);
 	if (!weak) {
-		return true;
+		return;
 	} else if (filepath.isEmpty()) {
 		_pendingMediaActions.remove(key);
-		return true;
+		return;
 	}
 	const auto save = crl::guard(this, [=] {
-		if (media->loaded() && media->saveToFile(filepath)) {
+		const auto i = _pendingMediaActions.find(key);
+		if (i != _pendingMediaActions.end()
+			&& i->second.action != MediaAction::Internal
+			&& i->second.allowed()
+			&& media->loaded()
+			&& media->saveToFile(filepath)) {
 			photo->setLocation(Core::FileLocation(filepath));
 			finishMediaAction(key, filepath);
 		} else {
@@ -3801,7 +3892,6 @@ bool SessionController::openPhotoExternal(
 			}
 		}));
 	}
-	return true;
 }
 // T-VFX end
 
@@ -3813,10 +3903,10 @@ void SessionController::openPhoto(
 	if (openSharedStory(item) || openFakeItemStory(message.id, stories)) {
 		return;
 	}
-	const auto origin = item
-		? Data::FileOrigin(item->fullId())
+	const auto origin = message.id
+		? Data::FileOrigin(message.id)
 		: Data::FileOrigin();
-	if (openPhotoExternal(photo, origin, item)) {
+	if (handlePhotoClick(photo, origin)) {
 		return;
 	}
 	_window->openInMediaView(Media::View::OpenRequest(
@@ -3836,7 +3926,7 @@ void SessionController::openPhoto(
 			peerToUser(peer->id),
 			photo->id))
 		: Data::FileOrigin(Data::FileOriginPeerPhoto(peer->id));
-	if (openPhotoExternal(photo, origin, nullptr)) {
+	if (handlePhotoClick(photo, origin)) {
 		return;
 	}
 	_window->openInMediaView(Media::View::OpenRequest(this, photo, peer));
@@ -3852,30 +3942,33 @@ void SessionController::openDocument(
 	const auto item = session().data().message(message.id);
 	if (openSharedStory(item) || openFakeItemStory(message.id, stories)) {
 		return;
-	} else if (showInMediaView) {
-		const auto action = (document->isTheme() || document->forbidsFileSave()
-				|| HasSavingRestriction(item))
-			? MediaAction::Internal
-			: chooseMediaAction(document->isVideoFile() || document->isGifv());
-		const auto key = document->mediaKey();
-		if (beginMediaAction(key, action)) {
-			const auto shortcuts = MediaShortcutsEnabled();
-			const auto path = document->filepath(shortcuts);
-			if (!path.isEmpty()) {
-				finishMediaAction(key, path);
-			} else if (shortcuts || document->loadedInMediaCache()) {
-				saveDocumentForAction(document, message.id);
-			} else {
-				_pendingMediaActions.remove(key);
-				DocumentSaveClickHandler::Save(
-					message.id,
-					document,
-					DocumentSaveClickHandler::Mode::ToFile);
-			}
-		}
-		if (action != MediaAction::Internal) {
+	}
+	const auto windows = Platform::IsWindows();
+	const auto preference = windows
+		? TVfx::ViewerPreference(document)
+		: std::string_view();
+	const auto origin = message.id
+		? Data::FileOrigin(message.id)
+		: Data::FileOrigin();
+	if (!videoTimestampOverride
+		&& (windows || (showInMediaView && !document->isTheme()))) {
+		const auto action = chooseMediaAction(windows
+			? (!preference.empty() && TVfx::Enabled(preference))
+			: OptionExternalMediaViewer.value());
+		auto request = mediaRequest(action, origin, document);
+		request.opened = opened;
+		const auto external = request.action != MediaAction::Internal;
+		openDocumentExternal(document, origin, std::move(request));
+		if (external) {
 			return;
 		}
+	}
+	if (!preference.empty() && document->inappPlaybackFailed()
+		&& (document->isVideoForPlayback() || document->isAnimation())) {
+		showToast(tr::lng_tvfx_viewer_unavailable(tr::now));
+		return;
+	}
+	if (showInMediaView || !preference.empty()) {
 		using namespace Media::View;
 		const auto saved = session().local().mediaLastPlaybackPosition(
 			document->id);
@@ -3909,16 +4002,36 @@ void SessionController::openDocument(
 		std::move(opened));
 }
 
+bool SessionController::handleStoryAction(
+		not_null<Data::Story*> story,
+		MediaAction action,
+		FullMsgId shared) {
+	if (action == MediaAction::Internal) {
+		return false;
+	}
+	const auto origin = Data::FileOrigin(story->fullId());
+	auto request = mediaRequest(action, origin, story->document(), shared);
+	if (!request.allowed()) {
+		showToast(tr::lng_tvfx_media_unavailable(tr::now));
+	} else if (const auto photo = story->photo()) {
+		openPhotoExternal(photo, origin, std::move(request));
+	} else if (const auto document = story->document()) {
+		openDocumentExternal(document, origin, std::move(request));
+	} else {
+		showToast(tr::lng_tvfx_media_unavailable(tr::now));
+	}
+	return true;
+}
+
 bool SessionController::openSharedStory(HistoryItem *item) {
 	if (const auto media = item ? item->media() : nullptr) {
 		if (const auto storyId = media->storyId()) {
-			const auto story = session().data().stories().lookup(storyId);
-			if (story) {
-				_window->openInMediaView(::Media::View::OpenRequest(
-					this,
-					*story,
-					Data::StoriesContext{ Data::StoriesContextSingle() }));
-			}
+			openPeerStory(
+				session().data().peer(storyId.peer),
+				storyId.story,
+				Data::StoriesContext{ Data::StoriesContextSingle() },
+				chooseMediaAction(false),
+				item->fullId());
 			return true;
 		}
 	}
@@ -3932,18 +4045,10 @@ bool SessionController::openFakeItemStory(
 		|| !IsStoryMsgId(fakeItemId.msg)) {
 		return false;
 	}
-	const auto maybeStory = session().data().stories().lookup({
-		fakeItemId.peer,
+	openPeerStory(
+		session().data().peer(fakeItemId.peer),
 		StoryIdFromMsgId(fakeItemId.msg),
-	});
-	if (maybeStory) {
-		using namespace Data;
-		const auto story = *maybeStory;
-		const auto context = stories
-			? *stories
-			: StoriesContext{ StoriesContextSingle() };
-		openPeerStory(story->peer(), story->id(), context);
-	}
+		stories ? *stories : Data::StoriesContext{ Data::StoriesContextSingle() });
 	return true;
 }
 
@@ -4300,13 +4405,24 @@ void SessionController::openPeerStory(
 		not_null<PeerData*> peer,
 		StoryId storyId,
 		Data::StoriesContext context) {
+	openPeerStory(peer, storyId, std::move(context), chooseMediaAction(false));
+}
+
+void SessionController::openPeerStory(
+		not_null<PeerData*> peer,
+		StoryId storyId,
+		Data::StoriesContext context,
+		MediaAction action,
+		FullMsgId shared) {
 	using namespace Media::View;
 	using namespace Data;
 
 	invalidate_weak_ptrs(&_storyOpenGuard);
 	auto &stories = session().data().stories();
 	const auto from = stories.lookup({ peer->id, storyId });
-	if (from && (*from)->call()) {
+	if (from && handleStoryAction(*from, action, shared)) {
+		return;
+	} else if (from && (*from)->call()) {
 		const auto id = (*from)->fullId();
 		// Built inside a timer handler, a live viewer stalls call audio.
 		InvokeQueued(widget(), crl::guard(&_storyOpenGuard, [=] {
@@ -4318,9 +4434,11 @@ void SessionController::openPeerStory(
 		window().openInMediaView(OpenRequest(this, *from, context));
 	} else if (from.error() == Data::NoStory::Unknown) {
 		const auto done = crl::guard(&_storyOpenGuard, [=] {
-			openPeerStory(peer, storyId, context);
+			openPeerStory(peer, storyId, context, action, shared);
 		});
 		stories.resolve({ peer->id, storyId }, done);
+	} else if (action != MediaAction::Internal) {
+		showToast(tr::lng_tvfx_media_unavailable(tr::now));
 	}
 }
 
@@ -4329,6 +4447,15 @@ void SessionController::openPeerStories(
 		std::optional<Data::StorySourcesList> list,
 		bool onlyLive,
 		bool afterReload) {
+	openPeerStories(peerId, list, onlyLive, afterReload, chooseMediaAction(false));
+}
+
+void SessionController::openPeerStories(
+		PeerId peerId,
+		std::optional<Data::StorySourcesList> list,
+		bool onlyLive,
+		bool afterReload,
+		MediaAction action) {
 	using namespace Media::View;
 	using namespace Data;
 
@@ -4345,7 +4472,8 @@ void SessionController::openPeerStories(
 				idDates.id,
 				(list
 					? StoriesContext{ *list }
-					: StoriesContext{ StoriesContextPeer() }));
+					: StoriesContext{ StoriesContextPeer() }),
+				action);
 		} else if (onlyLive) {
 			showToast(tr::lng_stories_live_finished(tr::now));
 		}
@@ -4355,7 +4483,7 @@ void SessionController::openPeerStories(
 		}
 	} else if (const auto peer = session().data().peerLoaded(peerId)) {
 		const auto done = crl::guard(&_storyOpenGuard, [=] {
-			openPeerStories(peerId, list, onlyLive, true);
+			openPeerStories(peerId, list, onlyLive, true, action);
 		});
 		stories.requestPeerStories(peer, done);
 	}

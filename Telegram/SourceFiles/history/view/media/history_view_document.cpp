@@ -1480,7 +1480,7 @@ TextState Document::textState(
 		if (loaded || _dataMedia->canBePlayed()) {
 			result.link = _openl;
 		} else {
-			result.link = _savel;
+			result.link = _bodyDownload;
 		}
 		_tooltipFilename.updateTooltipForLink(result.link.get());
 		return result;

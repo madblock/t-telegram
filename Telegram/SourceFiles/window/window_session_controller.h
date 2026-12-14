@@ -26,6 +26,7 @@ enum class WindowLayout;
 } // namespace Adaptive
 
 namespace Data {
+class Story;
 struct StoriesContext;
 struct DrawToReplyRequest;
 struct ReportInput;
@@ -841,14 +842,46 @@ private:
 		MsgId showAtMsgId);
 
 	enum class MediaAction { Internal, Open, Reveal };
-	[[nodiscard]] static MediaAction chooseMediaAction(bool video);
-	[[nodiscard]] bool beginMediaAction(MediaKey key, MediaAction action);
+	struct PendingMediaAction {
+		MediaAction action;
+		Fn<bool()> allowed;
+		FullMsgId message;
+		Fn<void()> opened;
+	};
+	[[nodiscard]] static MediaAction chooseMediaAction(bool externalByDefault);
+	[[nodiscard]] bool beginMediaAction(MediaKey key, PendingMediaAction request);
 	void finishMediaAction(MediaKey key, const QString &path);
-	void saveDocumentForAction(not_null<DocumentData*> document, FullMsgId id);
-	[[nodiscard]] bool openPhotoExternal(
+	void saveDocumentForAction(not_null<DocumentData*> document, Data::FileOrigin origin);
+	void openDocumentExternal(
+		not_null<DocumentData*> document,
+		Data::FileOrigin origin,
+		PendingMediaAction request);
+	[[nodiscard]] bool handlePhotoClick(not_null<PhotoData*> photo, Data::FileOrigin origin);
+	void openPhotoExternal(
 		not_null<PhotoData*> photo,
 		Data::FileOrigin origin,
-		HistoryItem *item);
+		PendingMediaAction request);
+	[[nodiscard]] PendingMediaAction mediaRequest(
+		MediaAction action,
+		Data::FileOrigin origin,
+		DocumentData *document = nullptr,
+		FullMsgId shared = {});
+	void openPeerStory(
+		not_null<PeerData*> peer,
+		StoryId storyId,
+		Data::StoriesContext context,
+		MediaAction action,
+		FullMsgId shared = {});
+	void openPeerStories(
+		PeerId peerId,
+		std::optional<Data::StorySourcesList> list,
+		bool onlyLive,
+		bool afterReload,
+		MediaAction action);
+	bool handleStoryAction(
+		not_null<Data::Story*> story,
+		MediaAction action,
+		FullMsgId shared = {});
 	void handleDrawToReplyRequest(Data::DrawToReplyRequest request);
 	[[nodiscard]] Data::Thread *resolveDrawToReplyThread(
 		const Data::DrawToReplyRequest &request) const;
@@ -929,7 +962,7 @@ private:
 
 	std::unique_ptr<ChatSwitchProcess> _chatSwitchProcess;
 
-	base::flat_map<MediaKey, MediaAction> _pendingMediaActions;
+	base::flat_map<MediaKey, PendingMediaAction> _pendingMediaActions;
 
 	base::has_weak_ptr _storyOpenGuard;
 

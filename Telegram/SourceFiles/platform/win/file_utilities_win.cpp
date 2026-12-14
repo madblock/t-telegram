@@ -369,6 +369,23 @@ QString StudioPath(QString text) {
 	return text;
 }
 
+bool HandleStudioPathClick(QString text, Qt::KeyboardModifiers modifiers) {
+	const auto reveal = bool(modifiers & Qt::ShiftModifier);
+	const auto open = TVfx::Enabled(TVfx::kOpenPaths)
+		!= bool(modifiers & Qt::ControlModifier);
+	if (!reveal && !open) {
+		return false;
+	}
+	const auto path = StudioPath(std::move(text));
+	if (path.isEmpty()) {
+		return false;
+	}
+	DispatchStudioPath(path, reveal
+		? StudioPathAction::Reveal
+		: StudioPathAction::Open);
+	return true;
+}
+
 void DispatchStudioPath(const QString &path, StudioPathAction action) {
 	const auto root = TVfx::NormalizeTrustedRoot(TVfx::TrustedRoot());
 	const auto trusted = !root.isEmpty()

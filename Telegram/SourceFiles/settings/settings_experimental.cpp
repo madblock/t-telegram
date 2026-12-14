@@ -498,7 +498,9 @@ PreviewRow SetupExperimental(
 			u"Media"_q,
 			{
 				Media::Player::kOptionDisableAutoplayNext,
+#ifndef Q_OS_WIN
 				Window::kOptionExternalMediaViewer,
+#endif
 				FFmpeg::kOptionFFmpegMultiThread,
 			}
 		},

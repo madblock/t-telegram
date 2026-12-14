@@ -1,5 +1,10 @@
 # Changelog
 
+## Task 007A · Unified path and media clicks
+
+- Added the ordinary-click path choice and independent image, video and GIF/GIFV defaults. Windows media modifiers also support eligible round messages, animated stickers, stories and other files. [Interaction matrix](CUSTOMIZATIONS.md#task-007a-windows-interactions)
+- Documented the [manual offline Release link](OFFLINE_LINKING.md). Destination success remains unconfirmed.
+
 ## Task 006 · T-VFX customization settings
 
 - Added four Windows switches and an editable trusted UNC root under **Settings → Advanced → T-VFX customizations**. Restore defaults resets just these preferences. Restored the historical Open and Show in Folder icons in chat and list menus. [Grouped Debug checks](TESTING.md#task-006-customization-settings)

@@ -2,6 +2,22 @@
 
 Task 001 · Windows x64 · 12 December 2026. This is a source inventory. Acceptance checks below are proposed, and no interactive tests were run. Paths and line numbers refer to the preserved working tree under `Telegram/SourceFiles/` unless indicated otherwise.
 
+## Task 007A Windows interactions
+
+Task 006 was accepted after the user's Debug build and runtime tests. The following matrices describe the new Windows source, pending grouped Debug acceptance.
+
+| Target and ordinary-click preference | Click | Ctrl+click | Shift or Ctrl+Shift |
+|---|---|---|---|
+| Recognized monospace path, ordinary-open off (default) | Copy | Open | Locate |
+| Recognized monospace path, ordinary-open on | Open | Copy | Locate |
+| Image, video or GIF/GIFV, external off | Telegram viewer | External | Locate |
+| Image, video or GIF/GIFV, external on | External | Telegram viewer | Locate |
+| Round video, animated message sticker, photo/video story or other file | Upstream action | External | Locate |
+
+Monospace shortcuts and selected path menus default on. The trusted root defaults to `//Server2/Files/Projects/`. Selected menu actions and Debug selection diagnostics remain independent. Images default to internal, videos and GIF/GIFV to external. A round message and a video sticker retain their own ordinary interactions even when encoded as video.
+
+TT-005 uses the actual asset and the existing file save/download handlers. A later explicit click can replace the pending intent for that media in the same window. Completion consumes it once. External launch retains file warnings. Protected content, TTL media and stories without download rights cannot be exported. Live stories have no downloadable story file. Message sticker modifiers use the original TGS or WebM asset and depend on a Windows association. Interactive emoji, reveal-spoiler controls, sticker pickers, playback seeks and story navigation retain their native controls.
+
 ## Task 004 port to Telegram Desktop 7.5.3
 
 **B02 accepted.** The user compiled and tested the corrected Windows Debug x64 application and accepted TT-001 through TT-005. The table describes the 7.5.3 port. The historical inventory below describes 6.7.5.
@@ -20,7 +36,7 @@ Task 001 · Windows x64 · 12 December 2026. This is a source inventory. Accepta
 
 The approved direct-open suffixes are `exr, dpx, png, jpg, jpeg, tif, tiff, mov, mp4, avi, mxf, mkv, wav, mp3, aif, aiff, abc, obj, fbx, usd, usda, usdc, bgeo, bgeo.sc, pdf, docx, xlsx, pptx, txt, csv, rtf`. Matching is case-insensitive. Within the trusted root, Explorer reveal works directly for any accepted path regardless of extension. Open requires confirmation for unlisted or extensionless files. A trailing separator or an entire UNC share indicates a directory and opens in Explorer, subject to the upstream executable-name check. Outside the trusted root, both actions require confirmation. Windows handles missing targets after dispatch.
 
-**Media routing with both downstream defaults enabled on Windows**
+**Historical Task 004–006 Windows media routing**
 
 | Eligible media | Ordinary | Ctrl | Shift or Ctrl+Shift |
 |---|---|---|---|

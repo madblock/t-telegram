@@ -19,13 +19,16 @@ Regression checks for later changes to the menu or parser:
 
 ## Task 006 customization settings
 
-Run these checks at the next authorized incremental Windows Debug x64 build.
+The user compiled and tested Task 006 and accepted the settings page, persistence, context menu icons and existing customizations.
 
-1. Open **Settings → Advanced → T-VFX customizations** beside Experimental. On a fresh profile verify four enabled switches and the default `//Server2/Files/Projects/`.
-2. Turn monospace shortcuts off and verify Ctrl and Shift copy. Toggle selected path actions independently in chat and replies. With the switch on, both actions have icons. **Copy debug info** stays available for eligible ordinary and path selections with the switch off.
-3. With Experimental external viewing off, compare ordinary, Ctrl and Shift clicks on a photo and a video. Turn video inversion off, then turn media shortcuts off and back on. Check the inactive video switch retains its choice. Repeat with Experimental external viewing on, including an uncached document.
-4. Save an offline UNC root with mixed separators. Check case-insensitive child matching, a similarly named sibling, a traversal component and a malformed root. Invalid input must keep the previous setting. An empty root should prompt for both actions on recognized paths. Cancel prompts to avoid dispatch.
-5. Switch accounts and restart. Verify the saved choices, then restore defaults and confirm that all four switches and the original root return while Experimental choices keep their values.
+## Task 007A grouped Debug acceptance
+
+1. Confirm the six switches, trusted root, labels and descriptions in light and dark themes. Check that the old Experimental viewer control is gone and the emoji/sticker/GIF panel option still works.
+2. Exercise the [click matrices](CUSTOMIZATIONS.md#task-007a-windows-interactions) with both path defaults. Include plain monospace, a trusted path, a sibling UNC root and an unlisted suffix. Toggle monospace and selected menus separately. Check both icons, copy restrictions and Debug selection info.
+3. Independently invert each viewer preference. Exercise a photo, image file, ordinary video, file attachment, animated GIF and MP4 GIFV. Try ordinary, Ctrl, Shift and Ctrl+Shift on cached and uncached assets. Verify the saved file selected in Explorer is the clicked asset.
+4. Check normal round playback and seeking, sticker set/effect clicks, story opening and navigation, and ordinary document handling. Try modifiers on each. Check protected messages, TTL media, live stories and stories without download rights. Verify warning prompts on an unfamiliar document type.
+5. Change modifiers and settings while a save is pending. Cancel once, interrupt a download, retry and repeat a click. Check for zero dispatch after failure/cancel and one requested action after success. Lock the app before completion.
+6. Switch accounts, restart and restore defaults. Confirm the pre-existing video preference and custom root survive the upgrade, an old disabled media master has no effect, and unrelated settings survive reset.
 
 ## Milestone coverage
 
@@ -33,10 +36,10 @@ Run these checks at the next authorized incremental Windows Debug x64 build.
 |---|---|
 | TT-001 · Identity | Replace the executable in a disposable copy of each supported layout. Verify account continuity, working directory, downloads, tray, About, footer link and version resource. Exercise writable portable, explicitly selected and roaming fallback layouts. Record which layouts the user accepts. |
 | TT-002 · Panel | Start a fresh profile. Hover should leave the panel closed, click should open it in chat and in the attachment web view. Disable the existing Experimental option, restart, and check the saved choice. Verify a pre-existing off choice survives replacement. |
-| TT-003 · Monospace | Exercise left/middle clicks on Code and Pre text, including a benign file with spaces, a directory, missing/unreachable target and non-path text. Ordinary click copies immediately, Ctrl opens, Shift and Ctrl+Shift reveal. Check clipboard contents after each action and upstream copy behavior when disabled. |
+| TT-003 · Monospace | Verify both path defaults, precedence and upstream copy fallback with the Task 007A matrix above. |
 | TT-004 · Selected text | Place the pointer inside and outside an exact or partial selection. Try expanded text, spaces, a directory, a missing path and copy-restricted content. Check **Open** and **Show in Folder** only for eligible selections. Each acts on the intended target. Disabling only this feature removes the entries. |
 | Shared path policy | With an offline test share, render, copy and open the menu while observing for network/file probes and stalls. Exercise a trusted file of an approved type, dotted directory with trailing separator, extensionless target, unapproved extension, sibling prefix, traversal and an outside-root target. Confirm direct dispatch or confirmation under the agreed policy. Cancel a prompt and verify no dispatch. |
-| TT-005 · Media | Use a photo, viewable non-video document, video and GIFV. Try ordinary/Ctrl/Shift/Ctrl+Shift with the upstream external viewer on and off, then toggle each downstream option independently. Compare with the [legacy matrix](CUSTOMIZATIONS.md). With both switches enabled, Shift always reveals, Ctrl externally opens ordinary eligible media and the video default follows its separate policy. |
+| TT-005 · Media | Exercise the Task 007A matrix and each independent viewer default, including GIFV and attachments. |
 | TT-005 · Completion | Repeat open and reveal with an existing file, loaded photo without location, unloaded photo, cache-only document and fresh download. Change modifier state while waiting. The original action runs once after success. Failed or cancelled downloads/saves dispatch nothing. Check themes, stories and ordinary document resolver routes. |
 | Automatic studio paths | Exercise the file and dotted-directory examples in [requirements](REQUIREMENTS.md), mixed separators, case variants, adjacent punctuation, multiple paths and a similarly named sibling root. Verify normalized UNC targets and OS associations. Check original content, copied text and sent entities. Finalize ordinary click, styling and boundaries before acceptance. |
 | Customization page | Verify navigation from Advanced beside Experimental. Start fresh, toggle each control independently, edit the root, switch accounts and restart. Check persistence, immediate application where practical and upstream behavior on disable. The existing panel switch appears only in Experimental. |

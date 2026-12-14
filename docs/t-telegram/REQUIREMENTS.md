@@ -9,8 +9,10 @@ T-Telegram targets Windows x64 workstations in VFX and postproduction. The histo
 | Task 003 | Identify the latest stable official release at execution time, pin its tag, SHA and recursive dependencies, assess library/toolchain compatibility and qualify a pristine upstream build. Retain the immutable historical source and documentation. Reclaim obsolete local build material after verifying credentials, active dependencies and profile exclusions. |
 | Task 004 | Port the approved legacy behavior to that qualified baseline and build the restored downstream executable. |
 | Task 005 | Obtain user acceptance of the restored functionality against the documented legacy behavior and the intentional changes below. |
-| Task 006 | Implement the native settings page for TT-003 through TT-005 and the trusted project root. |
-| Subsequent tasks | Add ordinary-text studio path recognition, mention highlighting, PM indicators and deployment defaults. Group implementation checkpoints to fit the build budget. |
+| Task 006 | Accepted by the user after manual compilation and testing of settings, persistence, menu icons and restored customizations. |
+| Task 007A | Redesign filesystem and media preferences and apply the click matrices below. |
+| Task 007B | Add automatic recognition of studio paths in ordinary messages with a default-on switch between selected path actions and ordinary-click opening. |
+| Subsequent tasks | Add mention highlighting, PM indicators and deployment defaults. Group implementation checkpoints to fit the build budget. |
 | Distribution | Obtain final acceptance, settle branding, licensing, credential handling and packaging, then publish an accepted executable through GitHub Releases. |
 
 Track the independent downstream version together with the exact upstream version and revision. Retain the drop-in `Telegram.exe` filename, disabled official updates and existing profile compatibility. Distribution calls for a replacement executable without a custom updater or installer. Public release numbering, name, logo, supported profile layouts and binary distribution details remain open.
@@ -21,9 +23,9 @@ Track the independent downstream version together with the exact upstream versio
 |---|---|
 | TT-001 · Identity | Preserve drop-in replacement. Separate display branding from storage/profile selection where practical. Avoid unnecessary migrations and storage format changes. Check portable, custom working directory and roaming fallback behavior. Choose the public name/logo under applicable Telegram terms, retaining all upstream notices. Settle fallback policy at implementation. |
 | TT-002 · Panel default | Hardcode the enabled default in the upstream `tabbed-panel-show-on-click` declaration. Keep the existing Experimental switch for the emoji, sticker and GIF panel. Respect persisted choices across restarts. This is a default-state customization. Other upstream defaults may be considered later. |
-| TT-003 · Monospace shortcuts | Ordinary click copies immediately. Ctrl requests open, Shift requests Explorer reveal, and Shift takes precedence over Ctrl. Use lexical recognition of the bounded Code/Pre text. Keep ordinary copying for non-path text and restore upstream behavior when disabled. |
+| TT-003 · Monospace shortcuts | Copy a recognized path on ordinary click by default. The ordinary-open setting swaps copy and open. Ctrl reverses the choice. Shift and Ctrl+Shift locate. Other monospace text keeps upstream copying. |
 | TT-004 · Selected text | Offer **Open** and **Show in Folder** on the visible text of eligible selections, for files and directories. Retain the upstream copy-permission and selection gates. Construct the menu without filesystem or network access. Give these actions an independent switch. |
-| TT-005 · Media | For ordinary eligible media, Ctrl requests external open and Shift requests reveal, including Ctrl+Shift. Preserve video/GIFV external-by-default behavior and the upstream external-media-viewer interaction documented in the inventory. Give shortcuts and the video default separate switches, both initially enabled. Retain normal theme, story and other document routing. |
+| TT-005 · Media | Use independent ordinary-click defaults for images (internal), videos (external) and GIF/GIFV animations (external). Ctrl selects the alternative and Shift always locates. For round messages, animated stickers, stories and other documents retain the ordinary interaction and support explicit external open and reveal where saving is permitted. |
 
 For TT-005, carry the user's requested operation across saves and asynchronous downloads. Reveal must still reveal after completion. Dispatch once after success and zero times after cancellation or failure. Inspect the target upstream callbacks before choosing a small pending-action representation.
 
@@ -60,7 +62,7 @@ Keep interior dots. Whitespace or end of line with surrounding punctuation handl
 
 ## Native customization settings
 
-Place **Settings → Advanced → T-VFX customizations** beside Experimental settings. Persist application-wide preferences shared by all accounts. Enable user-facing customizations by default where applicable, apply changes immediately where practical, and restore upstream behavior on disable. Provide independent switches for monospace shortcuts, selected path actions, media shortcuts, external video by default, self-username highlighting and unread private chat indicators. Provide a switch for automatic studio paths if implemented independently. Expose the editable trusted root. TT-002 stays exclusively in Experimental settings. The initial page groups filesystem and media controls and stores them in the existing application preferences. Restore defaults applies to this page only.
+Place **Settings → Advanced → T-VFX customizations** beside Experimental. Share the application-wide preferences across accounts. Monospace shortcuts and selected path actions start on. Opening paths on ordinary click starts off. Keep the editable trusted root. Media modifiers are always available on Windows. The three media switches supersede Experimental external viewing. Restore defaults clears only the current T-VFX preferences. Keep the emoji/sticker/GIF panel setting in Experimental. Appearance controls and automatic recognition belong to their respective future milestones.
 
 ## Appearance
 
