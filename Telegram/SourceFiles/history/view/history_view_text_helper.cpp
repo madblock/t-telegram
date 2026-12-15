@@ -51,18 +51,22 @@ EntitiesInText UsernameMentionHighlights(
 		const TextWithEntities &source,
 		QStringView username) {
 	auto result = EntitiesInText();
+	auto spoilers = ReplacedTextRanges();
 	auto excluded = ReplacedTextRanges();
 	for (const auto &entity : source.entities) {
 		if (!entity.validForText(source.text.size())) {
 			continue;
 		}
 		const auto end = entity.offset() + entity.length();
-		if (entity.type() == EntityType::Code
+		if (entity.type() == EntityType::Spoiler) {
+			spoilers.add(entity.offset(), end);
+		} else if (entity.type() == EntityType::Code
 			|| entity.type() == EntityType::Pre
 			|| EntityReplacesText(entity)) {
 			excluded.add(entity.offset(), end);
 		}
 	}
+	spoilers.prepare();
 	excluded.prepare();
 	for (const auto &entity : source.entities) {
 		if (!MatchesUsernameMention(entity, source.text, username)) {
@@ -72,6 +76,9 @@ EntitiesInText UsernameMentionHighlights(
 		const auto till = from + entity.length();
 		if (!excluded.overlaps(from, till)) {
 			result.push_back({ EntityType::Semibold, from, entity.length() });
+			result.push_back({ EntityType::Colorized, from, entity.length(),
+				QString(spoilers.overlaps(from, till) ? 1 : 2,
+					QChar(kUsernameMentionColor)) });
 		}
 	}
 	return result;

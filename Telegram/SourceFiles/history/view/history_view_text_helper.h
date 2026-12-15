@@ -19,6 +19,8 @@ void InitElementTextPart(
 	Fn<void()> spoilerRevealed = nullptr);
 
 #ifdef Q_OS_WIN
+inline constexpr auto kUsernameMentionColor = 9;
+
 [[nodiscard]] bool IsMentionHighlightChat(not_null<const HistoryItem*> item);
 [[nodiscard]] bool MatchesUsernameMention(
 	const EntityInText &entity,
