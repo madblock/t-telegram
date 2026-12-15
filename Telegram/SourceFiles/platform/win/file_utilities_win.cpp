@@ -386,8 +386,7 @@ std::vector<StudioPathRange> MessageStudioPaths(const TextWithEntities &text) {
 		return result;
 	}
 	const auto automatic = TVfx::Enabled(TVfx::kAutomaticPaths);
-	const auto monospace = TVfx::Enabled(TVfx::kMonospacePaths)
-		&& TVfx::Enabled(TVfx::kWindowsSeparators);
+	const auto monospace = TVfx::Enabled(TVfx::kMonospacePaths);
 	if (!automatic && !monospace) {
 		return result;
 	}

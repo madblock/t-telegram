@@ -23,6 +23,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item.h"
 #include "platform/win/file_utilities_win.h"
 #include "styles/style_chat.h"
+#include "ui/text_line_breaks.h"
+#include <QtCore/QScopedValueRollback>
 #endif
 
 namespace HistoryView {
@@ -92,10 +94,11 @@ std::unique_ptr<Ui::Text::String> SetWindowsMessageText(
 		HistoryItem *item,
 		const EntitiesInText &mentionHighlights) {
 	auto shown = source;
+	auto spans = std::vector<Platform::File::StudioPathRange>();
 	auto links = std::vector<ClickHandlerPtr>();
 	if (item && !item->hideLinks() && !item->forbidsForward()
 		&& item->history()->peer->allowsForwarding()) {
-		const auto spans = Platform::File::MessageStudioPaths(source);
+		spans = Platform::File::MessageStudioPaths(source);
 		for (const auto [offset, length, automatic] : spans) {
 			const auto original = source.text.mid(offset, length);
 			const auto displayed = Platform::File::DisplayStudioPath(original);
@@ -120,7 +123,42 @@ std::unique_ptr<Ui::Text::String> SetWindowsMessageText(
 				return a.offset() < b.offset();
 			});
 	}
-	target.setMarkedText(st::messageTextStyle, shown, options, context);
+	const auto parse = [&] {
+		target.setMarkedText(st::messageTextStyle, shown, options, context);
+	};
+	if (spans.empty()) {
+		parse();
+	} else {
+		ranges::sort(
+			spans,
+			ranges::less{},
+			&Platform::File::StudioPathRange::offset);
+		auto next = spans.begin();
+		auto from = int64();
+		auto till = int64();
+		const auto check = [&](QStringView text, int index) -> std::optional<bool> {
+			while (index >= till) {
+				if (next == spans.end()) {
+					return std::nullopt;
+				}
+				std::tie(from, till) = ApplyModificationsFrom(
+					next->offset, next->offset + next->length, target);
+				++next;
+			}
+			if (index < from) {
+				return std::nullopt;
+			}
+			const auto separator = [](QChar ch) {
+				return ch == u'/' || ch == u'\\';
+			};
+			return (index == from)
+				|| (separator(text[index - 1]) != separator(text[index]));
+		};
+		const auto hook = Ui::Text::LineBreakOverride{ &target, check };
+		const auto guard = QScopedValueRollback(
+			Ui::Text::CurrentLineBreakOverride, &hook);
+		parse();
+	}
 	for (auto i = 0; i != int(links.size()); ++i) {
 		target.setLink(i + 1, links[i]);
 	}

@@ -48,6 +48,11 @@ The user compiled and tested `ee45305867` and accepted the context menus and sho
 3. Compare a recognized path in text and a caption, an inline monospace path and a manually selected path. Toggle ordinary Open and Windows separators. Check both clipboard formats, a single path action group and Windows Debug **Copy debug info**.
 4. Right-click a caption, a download control and the open viewer. Check that hints match the control under the pointer and that Locate selects the intended file in Explorer.
 
+## Task 007D manual acceptance
+
+1. Resize a chat with two trusted paths in a sentence and a photo caption. Try both separator preferences, mixed slashes and inline code. Check the UNC pair, complete components and an oversized folder and filename. Compare ordinary URLs, usernames and non-path code.
+2. Click the first and last lines of a wrapped path. Repeat the 007B modifier, menu, selection, copy and protected-message checks below.
+
 ## Task 007B manual acceptance
 
 The user compiled and tested `e596108fb0` and accepted trusted-root recognition and its context menus.

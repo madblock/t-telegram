@@ -14,6 +14,10 @@ Media bodies show the shortcuts in the click matrix below. Image, video and GIF/
 
 Path menus offer Open, Copy, Locate and **Copy with "/"**. A clickable path lists the ordinary action first. A selection without a matching click handler has no hints. Copy follows the Windows separator setting and **Copy with "/"** always uses forward slashes.
 
+## Task 007D Path wrapping
+
+The Windows build applies a scoped word-break hook to a generated copy of the pinned lib_ui word parser. During message layout, recognized automatic and inline monospace paths allow breaks on either side of a separator, keeping the UNC pair together. Telegram fits complete components and splits oversized ones at grapheme boundaries. Each path keeps its original text range and handler.
+
 ## Task 007B Windows message paths
 
 Ordinary message text and captions rendered in the message body recognize studio paths under the configured UNC root. Whitespace ends a path even in quotes. The local text renderer preserves existing links, spoilers and code. Inline monospace and exact selections still accept spaces. Separate grouped-document captions, rich pages and fenced code blocks keep their upstream rendering.
