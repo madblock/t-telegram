@@ -8,6 +8,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "dialogs/ui/dialogs_layout.h"
 
 #include "base/options.h"
+#ifdef Q_OS_WIN
+#include "core/tvfx_settings.h"
+#endif
 #include "core/ui_integration.h"
 #include "data/stickers/data_custom_emoji.h"
 #include "data/data_channel.h"
@@ -155,6 +158,28 @@ int PaintRightButtonImpl(QPainter &p, const PaintContext &context) {
 	return 0;
 }
 
+// T-VFX TT-007 Unread private messages
+[[nodiscard]] bool HighlightPrivateUnread(
+		History *history,
+		BadgesState badges) {
+#ifdef Q_OS_WIN
+	if (!history || badges.unreadCounter <= 0 || badges.mention) {
+		return false;
+	}
+	const auto user = history->peer->asUser();
+	return user
+		&& !user->isSelf()
+		&& !user->isBot()
+		&& !user->isInaccessible()
+		&& !user->isServiceUser()
+		&& !user->isRepliesChat()
+		&& !user->isVerifyCodes()
+		&& TVfx::Enabled(TVfx::kHighlightPrivate);
+#else
+	return false;
+#endif
+}
+
 int PaintBadges(
 		QPainter &p,
 		const PaintContext &context,
@@ -163,11 +188,14 @@ int PaintBadges(
 		int top,
 		bool displayPinnedIcon,
 		int pinnedIconTop,
-		bool narrow) {
+		bool narrow,
+		History *history) {
+	const auto initial = right;
 	const auto paintIconBadge = [&](
 			const style::ThreeStateIcon &icons,
 			bool muted,
-			UnreadBadgeSize sizeId) {
+			UnreadBadgeSize sizeId,
+			bool above = false) {
 		if (narrow) {
 			auto st = UnreadBadgeStyle();
 			st.sizeId = sizeId;
@@ -176,11 +204,20 @@ int PaintBadges(
 			st.muted = muted;
 			st.padding = 0;
 			st.textTop = 0;
-			const auto badge = PaintUnreadBadge(p, QString(), right, top, st);
+			const auto badge = PaintUnreadBadge(
+				p,
+				QString(),
+				above ? initial : right,
+				above
+					? top - st::dialogsUnreadHeight - st::dialogsUnreadPadding
+					: top,
+				st);
 			ThreeStateIcon(icons, st.active, st.selected).paintInCenter(
 				p,
 				badge);
-			right -= badge.width() + st.padding + st::dialogsUnreadPadding;
+			if (!above) {
+				right -= badge.width() + st.padding + st::dialogsUnreadPadding;
+			}
 			return;
 		}
 		const auto &icon = ThreeStateIcon(
@@ -190,7 +227,6 @@ int PaintBadges(
 		icon.paint(p, right - icon.width(), top, context.width);
 		right -= icon.width() + st::dialogsUnreadPadding;
 	};
-	auto initial = right;
 	auto painted = 0;
 	if (badgesState.unread
 		&& !badgesState.unreadCounter
@@ -240,31 +276,45 @@ int PaintBadges(
 		icon.paint(p, right - icon.width(), pinnedIconTop, context.width);
 		right -= icon.width() + st::dialogsUnreadPadding;
 	}
-	if ((!narrow || (painted < 2))
-		&& (badgesState.mention || badgesState.reaction)) {
-		const auto muted = badgesState.mention
-			? badgesState.mentionMuted
-			: badgesState.reactionMuted;
+	const auto highlight = HighlightPrivateUnread(history, badgesState);
+	if (badgesState.mention || highlight) {
+		const auto muted = highlight
+			? badgesState.unreadMuted
+			: badgesState.mentionMuted;
+		const auto above = highlight
+			&& narrow
+			&& (right < st::dialogsUnreadHeight
+				|| badgesState.reaction
+				|| badgesState.poll);
 		paintIconBadge(
-			badgesState.mention
-				? (narrow
-					? (muted
-						? st::dialogsUnreadMentionBadgeMuted
-						: st::dialogsUnreadMentionBadge)
-					: (muted
-						? st::dialogsUnreadMentionMuted
-						: st::dialogsUnreadMention))
-				: (narrow
-					? (muted
-						? st::dialogsUnreadReactionBadgeMuted
-						: st::dialogsUnreadReactionBadge)
-					: (muted
-						? st::dialogsUnreadReactionMuted
-						: st::dialogsUnreadReaction)),
+			narrow
+				? (muted
+					? st::dialogsUnreadMentionBadgeMuted
+					: st::dialogsUnreadMentionBadge)
+				: (muted
+					? st::dialogsUnreadMentionMuted
+					: st::dialogsUnreadMention),
 			muted,
-			badgesState.mention
-				? UnreadBadgeSize::Dialogs
-				: UnreadBadgeSize::ReactionInDialogs);
+			UnreadBadgeSize::Dialogs,
+			above);
+		if (!above) {
+			++painted;
+		}
+	}
+	if ((!narrow || (painted < 2))
+		&& !badgesState.mention
+		&& badgesState.reaction) {
+		const auto muted = badgesState.reactionMuted;
+		paintIconBadge(
+			narrow
+				? (muted
+					? st::dialogsUnreadReactionBadgeMuted
+					: st::dialogsUnreadReactionBadge)
+				: (muted
+					? st::dialogsUnreadReactionMuted
+					: st::dialogsUnreadReaction),
+			muted,
+			UnreadBadgeSize::ReactionInDialogs);
 		++painted;
 	}
 	if ((!narrow || (painted < 2)) && badgesState.poll) {
@@ -302,7 +352,8 @@ void PaintExpandedTopicsBar(QPainter &p, float64 progress) {
 void PaintNarrowCounter(
 		QPainter &p,
 		const PaintContext &context,
-		BadgesState badgesState) {
+		BadgesState badgesState,
+		History *history) {
 	const auto top = context.st->padding.top()
 		+ context.st->photoSize
 		- st::dialogsUnreadHeight;
@@ -314,7 +365,8 @@ void PaintNarrowCounter(
 		top,
 		false,
 		0,
-		true);
+		true,
+		history);
 }
 
 int PaintWideCounter(
@@ -323,7 +375,8 @@ int PaintWideCounter(
 		BadgesState badgesState,
 		int texttop,
 		int availableWidth,
-		bool displayPinnedIcon) {
+		bool displayPinnedIcon,
+		History *history = nullptr) {
 	const auto top = texttop
 		+ st::dialogsTextFont->ascent
 		- st::dialogsUnreadFont->ascent
@@ -336,7 +389,8 @@ int PaintWideCounter(
 		top,
 		displayPinnedIcon,
 		texttop,
-		false);
+		false,
+		history);
 	return availableWidth - used;
 }
 
@@ -567,7 +621,7 @@ void PaintRow(
 	}
 	if (context.narrow) {
 		if (!draft && item && !item->isEmpty()) {
-			PaintNarrowCounter(p, context, badgesState);
+			PaintNarrowCounter(p, context, badgesState, history);
 		}
 		return;
 	}
@@ -648,7 +702,8 @@ void PaintRow(
 			badgesState,
 			texttop,
 			namewidth,
-			displayPinnedIcon);
+			displayPinnedIcon,
+			history);
 		const auto rect = QRect(
 			nameleft,
 			texttop,
@@ -1237,7 +1292,8 @@ void RowPainter::Paint(
 			badgesState,
 			texttop,
 			namewidth,
-			displayPinnedIcon);
+			displayPinnedIcon,
+			history);
 		const auto &color = context.active
 			? st::dialogsTextFgServiceActive
 			: context.selected
@@ -1371,7 +1427,8 @@ void RowPainter::Paint(
 			badgesState,
 			texttop,
 			namewidth,
-			displayPinnedIcon);
+			displayPinnedIcon,
+			history);
 
 		const auto itemRect = QRect(
 			nameleft,

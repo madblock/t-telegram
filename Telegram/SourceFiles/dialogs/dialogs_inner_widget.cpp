@@ -22,6 +22,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/click_handler_types.h"
 #include "core/file_utilities.h"
 #include "core/shortcuts.h"
+#ifdef Q_OS_WIN
+#include "core/tvfx_settings.h"
+#endif
 #include "core/ui_integration.h"
 #include "data/components/sponsored_messages.h"
 #include "data/stickers/data_custom_emoji.h"
@@ -336,6 +339,16 @@ InnerWidget::InnerWidget(
 	setAccessibleName(tr::lng_recent_chats(tr::now));
 
 	_communityViewable.setRepaint([=] { update(); });
+
+#ifdef Q_OS_WIN
+	rpl::single(rpl::empty) | rpl::then(
+		Core::App().settings().saveDelayedRequests()
+	) | rpl::map([] {
+		return TVfx::Enabled(TVfx::kHighlightPrivate);
+	}) | rpl::distinct_until_changed() | rpl::skip(1) | rpl::on_next([=] {
+		update();
+	}, lifetime());
+#endif
 
 	style::PaletteChanged(
 	) | rpl::on_next([=] {

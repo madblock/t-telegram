@@ -1,5 +1,10 @@
 # Changelog
 
+## Task 009 · Unread private messages
+
+- Added **Highlight unread private messages** below the username switch in **Chat highlights**. It defaults on across accounts and participates in **Restore defaults**. [Manual checks](TESTING.md#task-009-manual-acceptance)
+- The user compiled and tested Task 007D and accepted path-aware word wrapping.
+
 ## Task 008 · Username mentions in group chats
 
 - Added the default-on **Highlight mentions of my username** switch under **T-VFX customizations → Chat highlights**. Ordinary group messages and chat captions use the conversation account's primary username and show matching mentions in semibold with a theme-aware foreground and background tint. [Manual checks](TESTING.md#task-008-manual-acceptance)

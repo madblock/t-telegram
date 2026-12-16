@@ -64,7 +64,7 @@ Keep interior dots. Whitespace terminates recognition, including inside quotes. 
 
 ## Native customization settings
 
-Place **Settings → Advanced → T-VFX customizations** beside Experimental. Share the application-wide preferences across accounts. Monospace shortcuts and selected path actions start on. Opening paths on ordinary click starts off. Keep the editable trusted root. Media modifiers are always available on Windows. The three media switches supersede Experimental external viewing. Restore defaults clears only the current T-VFX preferences. Keep the emoji/sticker/GIF panel setting in Experimental. Automatic recognition sits above ordinary-click opening. Windows separator display sits below it. Both switches default on and participate in Restore defaults. Chat highlights follows Media opening. Its username switch defaults on and participates in Restore defaults.
+Place **Settings → Advanced → T-VFX customizations** beside Experimental. Share the application-wide preferences across accounts. Monospace shortcuts and selected path actions start on. Opening paths on ordinary click starts off. Keep the editable trusted root. Media modifiers are always available on Windows. The three media switches supersede Experimental external viewing. Restore defaults clears only the current T-VFX preferences. Keep the emoji/sticker/GIF panel setting in Experimental. Automatic recognition sits above ordinary-click opening. Windows separator display sits below it. Both switches default on and participate in Restore defaults. Chat highlights follows Media opening. Both username and unread private message highlights default on and participate in Restore defaults.
 
 ## Appearance
 

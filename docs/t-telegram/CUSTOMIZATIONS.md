@@ -2,6 +2,10 @@
 
 Task 001 · Windows x64 · 12 December 2026. This is a source inventory. Acceptance checks below are proposed, and no interactive tests were run. Paths and line numbers refer to the preserved working tree under `Telegram/SourceFiles/` unless indicated otherwise.
 
+## TT-007 · Unread private messages
+
+Windows dialog rows paint a native @ beside positive unread counts for other human users, including muted and archived chats. The icon follows the counter's muted styling. Narrow rows put it above the number when space is tight or another badge needs the second slot. Telegram's unread and mention state stays unchanged.
+
 ## TT-006 · Username mentions
 
 Windows chat bubbles add display-only semibold and color formatting to complete literal mentions of the account's primary username in groups, supergroups and forum topics. The foreground blends the chat's attention color with its text color. A light tint of the same attention color covers the bubble behind the mention. Spoiler spans use foreground only so the background cannot give away a concealed mention. Native text selection uses the chat's selection colors.

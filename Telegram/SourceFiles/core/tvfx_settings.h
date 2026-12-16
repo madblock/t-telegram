@@ -23,6 +23,7 @@ inline constexpr auto kExternalImage = "tvfx-external-image"_cs;
 inline constexpr auto kExternalGif = "tvfx-external-gif"_cs;
 inline constexpr auto kExternalVideo = "tvfx-external-video"_cs;
 inline constexpr auto kTrustedRoot = "tvfx-trusted-root"_cs;
+inline constexpr auto kHighlightPrivate = "tvfx-highlight-private"_cs;
 inline constexpr auto kHighlightMentions = "tvfx-highlight-mentions"_cs;
 
 [[nodiscard]] inline bool Enabled(std::string_view key) {

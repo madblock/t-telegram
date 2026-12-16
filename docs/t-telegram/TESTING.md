@@ -32,11 +32,17 @@ The first manual Debug x64 build reported a missing `Platform::IsWindows()` decl
 5. Change modifiers and settings while a save is pending. Cancel once, interrupt a download, retry and repeat a click. Check for zero dispatch after failure/cancel and one requested action after success. Lock the app before completion.
 6. Switch accounts, restart and restore defaults. Confirm the pre-existing video preference and custom root survive the upgrade, an old disabled media master has no effect, and unrelated settings survive reset.
 
+## Task 009 manual acceptance
+
+1. Receive and read a private message in the main list, a custom folder and the expanded archive. Include muted and pinned chats. Check the @ follows the number and leaves the collapsed archive unchanged.
+2. Compare bots, Saved Messages, manual unread marks and real group mentions. Check reactions and large counts in wide and narrow rows.
+3. Toggle **Highlight unread private messages** with two accounts, restart with it off and restore defaults. Check immediate repaint, unchanged counts and normal mention navigation.
+
 ## Task 008 manual acceptance
 
 1. In a group, supergroup and forum topic, compare a mixed-case self-mention with a longer username, another username, a display name, an ID mention and inline code. Verify that only the self-mention gains semibold weight, a contrasting foreground and a tinted background. Check that the tint never exposes a spoiler. Include a photo caption. Check private chats and broadcast channels for ordinary links.
 2. In light and dark themes, check incoming and outgoing bubbles, partial selection, copying, clicking, bold text and a spoiler before and after reveal. Include a trusted path in the same message and check copy restrictions in a protected group.
-3. Keep a group visible while toggling **Chat highlights** or changing the account username. Check a second account with another username and an account without one. Restart with the switch off, then use **Restore defaults**.
+3. Keep a group visible while toggling **Highlight mentions of my username** or changing the account username. Check a second account with another username and an account without one. Restart with the switch off, then use **Restore defaults**.
 4. In Windows Debug, select part of a mention, several mentions and nearby plain text. Check the mention details and existing path fields in **Copy debug info**. The action remains excluded from Release.
 
 ## Task 007C manual acceptance
@@ -49,6 +55,8 @@ The user compiled and tested `ee45305867` and accepted the context menus and sho
 4. Right-click a caption, a download control and the open viewer. Check that hints match the control under the pointer and that Locate selects the intended file in Explorer.
 
 ## Task 007D manual acceptance
+
+The user compiled and tested `66db1067c5` and accepted path-aware word wrapping.
 
 1. Resize a chat with two trusted paths in a sentence and a photo caption. Try both separator preferences, mixed slashes and inline code. Check the UNC pair, complete components and an oversized folder and filename. Compare ordinary URLs, usernames and non-path code.
 2. Click the first and last lines of a wrapped path. Repeat the 007B modifier, menu, selection, copy and protected-message checks below.
