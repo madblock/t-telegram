@@ -19,11 +19,15 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/window_session_controller.h"
 
 #ifdef Q_OS_WIN
+#include "core/tvfx_settings.h"
 #include "data/data_peer.h"
 #include "history/history_item.h"
 #include "platform/win/file_utilities_win.h"
 #include "styles/style_chat.h"
+#include "ui/chat/chat_style.h"
+#include "ui/color_contrast.h"
 #include "ui/text_line_breaks.h"
+#include "ui/username_mention.h"
 #include <QtCore/QScopedValueRollback>
 #endif
 
@@ -31,6 +35,24 @@ namespace HistoryView {
 
 #ifdef Q_OS_WIN
 // T-VFX TT-006 Highlight literal mentions of the conversation account.
+MentionColors UsernameMentionColors(const Ui::MessageStyle &st) {
+	const auto color = TVfx::MentionColor();
+	const auto background = anim::color(st.msgBg, color, 0.14);
+	auto foreground = anim::color(color, st.historyTextFg, 0.30);
+	if (Ui::CountContrast(foreground, background) < 4.5) {
+		const auto target = (Ui::CountContrast(Qt::black, background) >= 4.5)
+			? QColor(Qt::black)
+			: QColor(Qt::white);
+		for (auto step = 1; step <= 10; ++step) {
+			foreground = anim::color(color, target, step / 10.);
+			if (Ui::CountContrast(foreground, background) >= 4.5) {
+				break;
+			}
+		}
+	}
+	return { foreground, background };
+}
+
 bool IsMentionHighlightChat(not_null<const HistoryItem*> item) {
 	const auto peer = item->history()->peer;
 	return peer->isChat() || peer->isMegagroup();
@@ -80,7 +102,7 @@ EntitiesInText UsernameMentionHighlights(
 			result.push_back({ EntityType::Semibold, from, entity.length() });
 			result.push_back({ EntityType::Colorized, from, entity.length(),
 				QString(spoilers.overlaps(from, till) ? 1 : 2,
-					QChar(kUsernameMentionColor)) });
+					QChar(Ui::Text::kUsernameMentionColor)) });
 		}
 	}
 	return result;
@@ -116,7 +138,10 @@ std::unique_ptr<Ui::Text::String> SetWindowsMessageText(
 				u"internal:index"_q + QChar(ushort(links.size())) });
 		}
 	}
-	shown.entities += mentionHighlights;
+	if (!mentionHighlights.empty()) {
+		Ui::Text::UsernameMentionPadding = st::msgTagBadgePadding;
+		shown.entities += mentionHighlights;
+	}
 	if (!source.entities.empty() && (!links.empty() || !mentionHighlights.empty())) {
 		std::stable_sort(shown.entities.begin(), shown.entities.end(),
 			[](const EntityInText &a, const EntityInText &b) {

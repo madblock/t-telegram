@@ -24,6 +24,7 @@ inline constexpr auto kExternalGif = "tvfx-external-gif"_cs;
 inline constexpr auto kExternalVideo = "tvfx-external-video"_cs;
 inline constexpr auto kTrustedRoot = "tvfx-trusted-root"_cs;
 inline constexpr auto kHighlightPrivate = "tvfx-highlight-private"_cs;
+inline constexpr auto kMentionColor = "tvfx-mention-color"_cs;
 inline constexpr auto kHighlightMentions = "tvfx-highlight-mentions"_cs;
 
 [[nodiscard]] inline bool Enabled(std::string_view key) {
@@ -43,6 +44,15 @@ inline constexpr auto kHighlightMentions = "tvfx-highlight-mentions"_cs;
 #ifdef Q_OS_WIN
 inline int PathPresentationRevision = 0;
 inline rpl::event_stream<> MentionHighlightChanges;
+inline rpl::event_stream<> MentionColorChanges;
+
+[[nodiscard]] inline QColor MentionColor() {
+	static const auto red = Window::Theme::DefaultAccentColors(
+		Window::Theme::EmbeddedType::Default)[5];
+	return QColor::fromRgb(Core::App().settings().readPref<int>(
+		kMentionColor,
+		red.rgb() & 0xffffff));
+}
 
 [[nodiscard]] QString NormalizeTrustedRoot(QString text);
 #endif

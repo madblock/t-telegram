@@ -79,6 +79,11 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_settings.h"
 #include "styles/style_window.h"
 
+#ifdef Q_OS_WIN
+#include "core/tvfx_settings.h"
+#include <QtWidgets/QGraphicsOpacityEffect>
+#endif
+
 namespace Settings {
 namespace {
 
@@ -98,7 +103,7 @@ public:
 
 	explicit ColorsPalette(not_null<Ui::VerticalLayout*> container);
 
-	void show(Type type);
+	void show(Type type, QColor overrideColor = {});
 
 	[[nodiscard]] Ui::AbstractButton *editButton() const;
 	rpl::producer<QColor> selected() const;
@@ -138,6 +143,7 @@ private:
 	not_null<Ui::SlideWrap<>*> _outer;
 	std::vector<std::unique_ptr<Button>> _buttons;
 
+	bool _usernamePalette = false;
 	rpl::event_stream<QColor> _selected;
 
 };
@@ -259,7 +265,7 @@ Ui::AbstractButton *ColorsPalette::editButton() const {
 	return _buttons.empty() ? nullptr : _buttons.back()->widget();
 }
 
-void ColorsPalette::show(Type type) {
+void ColorsPalette::show(Type type, QColor overrideColor) {
 	const auto scheme = ranges::find(kSchemesList, type, &Scheme::type);
 	if (scheme == end(kSchemesList)) {
 		_outer->hide(anim::type::instant);
@@ -273,10 +279,12 @@ void ColorsPalette::show(Type type) {
 	list.insert(list.begin(), scheme->accentColor);
 	const auto &settings = Core::App().settings();
 	const auto color = settings.themesAccentColors().get(type);
-	const auto current = (settings.systemAccentColorEnabled()
-		? Window::Theme::SystemAccentColor()
-		: std::optional<QColor>()).value_or(
-			color.value_or(scheme->accentColor));
+	const auto current = overrideColor.isValid()
+		? overrideColor
+		: (settings.systemAccentColorEnabled()
+			? Window::Theme::SystemAccentColor()
+			: std::optional<QColor>()).value_or(
+				color.value_or(scheme->accentColor));
 	const auto i = ranges::find(list, current);
 	if (i == end(list)) {
 		list.back() = current;
@@ -288,6 +296,7 @@ void ColorsPalette::show(Type type) {
 
 	_outer->show(anim::type::instant);
 
+	_usernamePalette = overrideColor.isValid();
 	show(&*scheme, std::move(list), selected);
 
 	const auto inner = _outer->entity();
@@ -373,7 +382,9 @@ void ColorsPalette::selectCustom(not_null<const Scheme*> scheme) {
 		});
 		box->addButton(tr::lng_settings_save(), save);
 		box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
-		box->setTitle(tr::lng_settings_theme_accent_title());
+		box->setTitle(_usernamePalette
+			? tr::lng_tvfx_mention_color()
+			: tr::lng_settings_theme_accent_title());
 		box->setWidth(editor->width());
 	}));
 }
@@ -1196,6 +1207,39 @@ void Chat::setupContent() {
 }
 
 } // namespace
+
+#ifdef Q_OS_WIN
+void AddUsernameColorPalette(not_null<Ui::VerticalLayout*> container) {
+	using namespace TVfx;
+	using Type = Window::Theme::EmbeddedType;
+	const auto row = container->add(object_ptr<Ui::VerticalLayout>(container));
+	Ui::AddSubsectionTitle(row, tr::lng_tvfx_mention_color());
+	const auto palette = Ui::CreateChild<ColorsPalette>(row, row);
+	const auto opacity = new QGraphicsOpacityEffect(row);
+	opacity->setOpacity(st::settingsTheme.disabledOpacity);
+	row->setGraphicsEffect(opacity);
+	rpl::single() | rpl::then(rpl::merge(
+		MentionHighlightChanges.events(),
+		MentionColorChanges.events(),
+		style::PaletteChanged()
+	)) | rpl::on_next([=] {
+		const auto enabled = Enabled(kHighlightMentions);
+		row->setEnabled(enabled);
+		opacity->setEnabled(!enabled);
+		const auto type = Window::Theme::CurrentEmbeddedType().value_or(
+			Window::Theme::IsNightMode() ? Type::Night : Type::Default);
+		palette->show(type, MentionColor());
+	}, row->lifetime());
+	palette->selected() | rpl::on_next([=](QColor color) {
+		if (Enabled(kHighlightMentions) && color != MentionColor()) {
+			Core::App().settings().writePref<int>(
+				kMentionColor,
+				color.rgb() & 0xffffff);
+			MentionColorChanges.fire({});
+		}
+	}, row->lifetime());
+}
+#endif
 
 void PaintRoundColorButton(
 		QPainter &p,

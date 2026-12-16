@@ -41,7 +41,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "iv/iv_instance.h"
 #include "iv/iv_rich_page.h"
 #include "ui/chat/torn_edge.h"
-#include "ui/color_contrast.h"
+#ifdef Q_OS_WIN
+#include "ui/username_mention.h"
+#endif
 #include "ui/effects/reaction_fly_animation.h"
 #include "ui/effects/ripple_animation.h"
 #include "ui/text/text_custom_emoji.h"
@@ -3235,14 +3237,12 @@ void Message::paintText(
 	};
 #ifdef Q_OS_WIN
 	if (!usernameMentionHighlights().empty()) {
-		const auto red = context.st->attentionButtonFg();
-		const auto tint = QBrush(anim::color(stm->msgBg, red, 0.14));
-		auto foreground = anim::color(red, stm->historyTextFg, 0.30);
-		if (Ui::CountContrast(foreground, tint.color()) < 4.5) {
-			foreground = anim::color(red, stm->historyTextFg, 0.75);
-		}
+		const auto [foreground, background] = UsernameMentionColors(*stm);
+		const auto tint = QBrush(background);
 		const auto pen = QPen(foreground);
-		auto colors = std::array<Ui::Text::SpecialColor, kUsernameMentionColor>();
+		auto colors = std::array<
+			Ui::Text::SpecialColor,
+			Ui::Text::kUsernameMentionColor>();
 		Expects(textContext.colors.size() + 1 == colors.size());
 		ranges::copy(textContext.colors, colors.begin());
 		colors.back() = { &pen, &stm->textPalette.selectLinkFg->p, &tint };

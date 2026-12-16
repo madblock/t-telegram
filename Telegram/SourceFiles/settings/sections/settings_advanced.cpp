@@ -1440,6 +1440,7 @@ TVfxCustomizations::TVfxCustomizations(
 		kHighlightMentions,
 		tr::lng_tvfx_highlight_mentions(),
 		tr::lng_tvfx_highlight_mentions_about());
+	AddUsernameColorPalette(content);
 	addToggle(
 		kHighlightPrivate,
 		tr::lng_tvfx_highlight_private(),
@@ -1459,10 +1460,11 @@ TVfxCustomizations::TVfxCustomizations(
 				for (const auto key : { kMonospacePaths, kSelectedPaths,
 						kOpenPaths, kExternalImage, kExternalVideo, kExternalGif,
 						kAutomaticPaths, kWindowsSeparators, kTrustedRoot,
-						kHighlightMentions, kHighlightPrivate }) {
+						kHighlightMentions, kMentionColor, kHighlightPrivate }) {
 					Core::App().settings().clearPref(key);
 				}
 				++PathPresentationRevision;
+				MentionColorChanges.fire({});
 				if (highlightsWereOff) {
 					MentionHighlightChanges.fire({});
 				}

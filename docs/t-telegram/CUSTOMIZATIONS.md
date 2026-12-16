@@ -8,7 +8,9 @@ Windows dialog rows paint a native @ beside positive unread counts for other hum
 
 ## TT-006 · Username mentions
 
-Windows chat bubbles add display-only semibold and color formatting to complete literal mentions of the account's primary username in groups, supergroups and forum topics. The foreground blends the chat's attention color with its text color. A light tint of the same attention color covers the bubble behind the mention. Spoiler spans use foreground only so the background cannot give away a concealed mention. Native text selection uses the chat's selection colors.
+Windows chat bubbles add display-only semibold and color formatting to complete literal mentions of the account's primary username in groups, supergroups and forum topics. The Windows text shaper includes the owner badge padding in the first and last glyph advances. The renderer rounds the tint at half the badge height. The selected color tints the bubble by 14%. The foreground blends toward chat text and adjusts toward black or white if contrast falls below 4.5:1. Spoiler spans use foreground only so the background cannot give away a concealed mention. Native text selection uses the chat's selection colors.
+
+The native Chat Settings palette and custom editor save a separate application-wide RGB value. Disabling highlighting retains it. Restore defaults returns it to red. Color changes repaint existing highlighted views.
 
 The switch under **T-VFX customizations → Chat highlights** defaults on and participates in **Restore defaults**. Flat chat captions use the message renderer. Rich pages and the separate media viewer have their own renderers.
 

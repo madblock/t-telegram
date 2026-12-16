@@ -3505,7 +3505,8 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 						quote.item ? quote.item : _selectedTextItem,
 						link, selectedText,
 						!quote.highlight.quote.empty() ? quote.highlight.quoteOffset : -1,
-						viewByItem(_selectedTextItem));
+						viewByItem(_selectedTextItem),
+						_controller->chatStyle());
 				}
 #endif
 			}
@@ -3694,7 +3695,8 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 						quote.item ? quote.item : _selectedTextItem,
 						link, selectedText,
 						!quote.highlight.quote.empty() ? quote.highlight.quoteOffset : -1,
-						viewByItem(_selectedTextItem));
+						viewByItem(_selectedTextItem),
+						_controller->chatStyle());
 				}
 #endif
 			}

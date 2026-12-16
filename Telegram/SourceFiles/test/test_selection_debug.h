@@ -18,6 +18,7 @@ class Element;
 } // namespace HistoryView
 
 namespace Ui {
+class ChatStyle;
 class PopupMenu;
 } // namespace Ui
 
@@ -37,7 +38,8 @@ void AddSelectionDebugInfo(
 	const ClickHandlerPtr &link = {},
 	const QString &actionPath = {},
 	int selectionOffset = -1,
-	const HistoryView::Element *view = nullptr);
+	const HistoryView::Element *view = nullptr,
+	const Ui::ChatStyle *style = nullptr);
 void AddWidgetSelectionDebugInfo(
 	not_null<Ui::PopupMenu*> menu,
 	const Tgw::WidgetSelection &widget);
@@ -51,7 +53,8 @@ inline void AddSelectionDebugInfo(
 		const ClickHandlerPtr & = {},
 		const QString & = {},
 		int = -1,
-		const HistoryView::Element * = nullptr) {
+		const HistoryView::Element * = nullptr,
+		const Ui::ChatStyle * = nullptr) {
 }
 inline void AddWidgetSelectionDebugInfo(
 		not_null<Ui::PopupMenu*>,

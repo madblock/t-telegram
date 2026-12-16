@@ -23,6 +23,10 @@ class VerticalLayout;
 
 namespace Settings {
 
+#ifdef Q_OS_WIN
+void AddUsernameColorPalette(not_null<Ui::VerticalLayout*> container);
+#endif
+
 [[nodiscard]] Type ChatId();
 
 void SetupDefaultThemes(

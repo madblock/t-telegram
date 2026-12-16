@@ -1,5 +1,9 @@
 # Changelog
 
+## Task 008A · Username highlight appearance
+
+- Added owner-style rounded padding and an independent **Username highlight color** palette with a custom editor. [Manual checks](TESTING.md#task-008-manual-acceptance)
+
 ## Task 009 · Unread private messages
 
 - Added **Highlight unread private messages** below the username switch in **Chat highlights**. It defaults on across accounts and participates in **Restore defaults**. [Manual checks](TESTING.md#task-009-manual-acceptance)

@@ -2419,6 +2419,11 @@ void Element::setTextWithLinks(
 			};
 			_mentionHighlights = std::make_unique<MentionHighlights>();
 			_mentionHighlights->entities = highlights();
+			TVfx::MentionColorChanges.events() | rpl::on_next([=] {
+				if (!_mentionHighlights->entities.empty()) {
+					repaint();
+				}
+			}, _mentionHighlights->lifetime);
 			rpl::merge(
 				TVfx::MentionHighlightChanges.events(),
 				history()->session().changes().peerUpdates(

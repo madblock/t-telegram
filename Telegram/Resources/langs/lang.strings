@@ -9752,6 +9752,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_tvfx_external_gif_about" = "Use an external application instead of Telegram's animation viewer.";
 "lng_tvfx_chat_highlights" = "Chat highlights";
 "lng_tvfx_highlight_mentions" = "Highlight mentions of my username";
+"lng_tvfx_mention_color" = "Username highlight color";
 "lng_tvfx_highlight_mentions_about" = "Make mentions of your current username stand out in group conversations.";
 "lng_tvfx_highlight_private" = "Highlight unread private messages";
 "lng_tvfx_highlight_private_about" = "Show an @ indicator next to unread message counters in private conversations.";

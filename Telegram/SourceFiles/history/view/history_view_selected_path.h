@@ -13,6 +13,7 @@ class HistoryItem;
 struct TextForMimeData;
 
 namespace Ui {
+class ChatStyle;
 class PopupMenu;
 } // namespace Ui
 
@@ -26,6 +27,7 @@ bool AddStudioPathActions(
 	const ClickHandlerPtr &link,
 	const TextForMimeData &selection,
 	int selectionOffset = -1,
-	const Element *view = nullptr);
+	const Element *view = nullptr,
+	const Ui::ChatStyle *style = nullptr);
 
 } // namespace HistoryView

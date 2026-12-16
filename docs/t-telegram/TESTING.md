@@ -43,7 +43,9 @@ The first manual Debug x64 build reported a missing `Platform::IsWindows()` decl
 1. In a group, supergroup and forum topic, compare a mixed-case self-mention with a longer username, another username, a display name, an ID mention and inline code. Verify that only the self-mention gains semibold weight, a contrasting foreground and a tinted background. Check that the tint never exposes a spoiler. Include a photo caption. Check private chats and broadcast channels for ordinary links.
 2. In light and dark themes, check incoming and outgoing bubbles, partial selection, copying, clicking, bold text and a spoiler before and after reveal. Include a trusted path in the same message and check copy restrictions in a protected group.
 3. Keep a group visible while toggling **Highlight mentions of my username** or changing the account username. Check a second account with another username and an account without one. Restart with the switch off, then use **Restore defaults**.
-4. In Windows Debug, select part of a mention, several mentions and nearby plain text. Check the mention details and existing path fields in **Copy debug info**. The action remains excluded from Release.
+4. Compare the owner badge corners and padding with mentions beside punctuation, adjacent mentions and both line ends. Resize through a wrapped username and change font size and display scale. Check clicks and exact copied text at each edge.
+5. Under **Chat highlights**, try **Username highlight color** swatches and the custom editor. Verify immediate changes in light, dark and custom themes, independent of accent changes. Check the disabled palette, retained choice after restart and account switch, and red after reset.
+6. In Windows Debug, verify the chosen and effective colors. Select part of a mention, several mentions and nearby plain text. Check the mention details and existing path fields in **Copy debug info**. The action remains excluded from Release.
 
 ## Task 007C manual acceptance
 

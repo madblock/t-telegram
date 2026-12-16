@@ -1932,7 +1932,8 @@ bool AddStudioPathActions(
 		const ClickHandlerPtr &link,
 		const TextForMimeData &selection,
 		int selectionOffset,
-		const Element *view) {
+		const Element *view,
+		const Ui::ChatStyle *style) {
 	if (!item || item->forbidsForward() || !item->history()->peer->allowsForwarding()) {
 		return false;
 	}
@@ -1949,8 +1950,17 @@ bool AddStudioPathActions(
 	const auto original = useSelection ? input
 		: !hovered.isEmpty() ? handler->originalText() : QString();
 	if (!selection.empty() || !hovered.isEmpty()) {
-		Test::AddSelectionDebugInfo(menu, item, selection, input,
-			selection.empty() ? nullptr : &selected, link, original, selectionOffset, view);
+		Test::AddSelectionDebugInfo(
+			menu,
+			item,
+			selection,
+			input,
+			selection.empty() ? nullptr : &selected,
+			link,
+			original,
+			selectionOffset,
+			view,
+			style);
 	}
 	if (path.isEmpty()) {
 		return false;
@@ -2092,7 +2102,8 @@ void FillContextMenuItems(
 					link,
 					request.selectedText,
 					!request.quote.highlight.quote.empty() ? request.quote.highlight.quoteOffset : -1,
-					view);
+					view,
+					list->controller()->chatStyle());
 			} else {
 				Test::AddSelectionDebugInfo(result, item, copySelection);
 			}

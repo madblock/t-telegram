@@ -48,6 +48,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_peer.h"
 #include "data/data_user.h"
 #include "history/view/history_view_text_helper.h"
+#include "ui/chat/chat_style.h"
 #include "test/test_selection_debug.h"
 #include "tgw/tgw_selection.h"
 #include "ui/text/text_html_tags.h"
@@ -3075,8 +3076,10 @@ QJsonObject MentionSelectionInfo(
 		const HistoryItem *item,
 		const TextForMimeData &selection,
 		int offset,
-		const Element *view) {
+		const Element *view,
+		const Ui::ChatStyle *style) {
 	auto report = QJsonObject{
+		{ u"usernameHighlightColor"_q, TVfx::MentionColor().name() },
 		{ u"usernameHighlightEnabled"_q, TVfx::Enabled(TVfx::kHighlightMentions) },
 	};
 	if (!item) {
@@ -3112,10 +3115,21 @@ QJsonObject MentionSelectionInfo(
 				entity, source.text, username) },
 		};
 		if (rendered) {
-			entry.insert(u"highlightApplied"_q, literal && ranges::contains(
-				view->usernameMentionHighlights(),
-				entity.offset(),
-				&EntityInText::offset));
+			const auto &highlights = view->usernameMentionHighlights();
+			const auto color = ranges::find_if(highlights, [&](const auto &e) {
+				return e.offset() == entity.offset()
+					&& e.type() == EntityType::Colorized;
+			});
+			const auto applied = literal && color != highlights.end();
+			entry.insert(u"highlightApplied"_q, applied);
+			if (applied && style) {
+				const auto colors = HistoryView::UsernameMentionColors(
+					style->messageStyle(view->hasOutLayout(), false));
+				entry.insert(u"foreground"_q, colors.foreground.name());
+				if (color->data().size() > 1) {
+					entry.insert(u"background"_q, colors.background.name());
+				}
+			}
 		}
 		mentions.append(entry);
 	}
@@ -3137,7 +3151,8 @@ void AddSelectionDebugInfo(
 		const ClickHandlerPtr &link,
 		const QString &actionPath,
 		int selectionOffset,
-		const Element *view) {
+		const Element *view,
+		const Ui::ChatStyle *style) {
 	const auto owner = menu->parentWidget();
 	const auto route = owner ? typeid(*owner).name() : "unknown";
 	const auto evaluated = (path != nullptr);
@@ -3147,7 +3162,7 @@ void AddSelectionDebugInfo(
 		? base::make_weak(&item->history()->session())
 		: base::weak_ptr<Main::Session>();
 	const auto mentionInfo = MentionSelectionInfo(
-		item, selection, selectionOffset, view);
+		item, selection, selectionOffset, view, style);
 	menu->addAction(u"Copy debug info"_q, [=] {
 		const auto message = session ? session->data().message(id) : nullptr;
 		if (id && (!message

@@ -9,6 +9,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 class HistoryItem;
 
+namespace Ui {
+struct MessageStyle;
+} // namespace Ui
+
 namespace HistoryView {
 
 class Element;
@@ -19,7 +23,12 @@ void InitElementTextPart(
 	Fn<void()> spoilerRevealed = nullptr);
 
 #ifdef Q_OS_WIN
-inline constexpr auto kUsernameMentionColor = 9;
+struct MentionColors {
+	QColor foreground;
+	QColor background;
+};
+
+[[nodiscard]] MentionColors UsernameMentionColors(const Ui::MessageStyle &st);
 
 [[nodiscard]] bool IsMentionHighlightChat(not_null<const HistoryItem*> item);
 [[nodiscard]] bool MatchesUsernameMention(
